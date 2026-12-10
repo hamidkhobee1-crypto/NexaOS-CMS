@@ -1,37 +1,43 @@
-# NexaOS Operations Guide
+# NexaOS Operations 1.2.0
 
-## Environments
+## Health checks
 
-Use separate customer databases, Worker names, and secrets for development, staging, and production. Never point a test deployment at production data.
+`GET /api/health` verifies Worker configuration and database readiness without returning credentials or raw internal error details. Configure Cloudflare Worker observability and monitor failures, CPU time, request volume and R2 operations.
 
 ## Deployment
 
-The CLI runs type checks, tests and static security checks, builds the Worker, verifies installation state, applies migrations, binds Worker secrets, and deploys. GitHub Actions performs the same controlled path from the protected main branch.
+Use the customer-owned private deployment repository. GitHub Actions must run typecheck, tests, static security checks, migration simulation, build, migration and deploy in order. Protect `main` and production environment approvals. The migration credential is used only by CI/CLI and is never bound to the Worker.
 
-## Secrets
+## Extension signing
 
-- `CLOUDFLARE_API_TOKEN`: deployment environment only.
-- `CLOUDFLARE_ACCOUNT_ID`: deployment environment selector.
-- `TURSO_MIGRATION_AUTH_TOKEN`: migration process only.
-- `TURSO_RUNTIME_AUTH_TOKEN`: Worker runtime only.
-- `SESSION_SECRET`: Worker HMAC key.
-- `RATE_LIMIT_SECRET`: Worker digest key.
-- `INSTALLATION_KEY`: one-time installer gate; delete it after setup.
+Generate an Ed25519 key outside the repository. Keep the private key offline or in a protected release environment. Configure only the Base64 public key and key ID as Worker secrets. Rotate keys by a documented overlapping trust window and re-sign packages; do not silently replace a signing key.
 
-Rotate credentials after suspected exposure. Token rotation must be deployed and verified before revoking the old token.
+## Database migrations
 
-## Database changes
+Migration files are ordered and immutable once applied. The migration runner checks SHA-256 checksums. Use expand/migrate/contract for schema changes. A Worker rollback does not roll back database state. Do not edit applied migrations or assume reverse SQL is safe.
 
-Add a new numbered migration. Never modify a migration that has already been applied. Use expand/migrate/contract for any future breaking schema change. Back up before destructive changes.
+## Media storage
 
-## Monitoring
+R2 bucket must remain private. Worker binding name is `MEDIA_BUCKET`. Verify upload and private download behavior after deployment. Back up R2 objects and Turso metadata together; restoring only one side can leave orphaned objects or missing content.
 
-`GET /api/health` returns service and database readiness without returning credentials or internal error details. Enable Cloudflare Worker observability and review provider logs. Do not log passwords, cookies, tokens, full authorization headers, or sensitive content.
+## Commerce operations
+
+- Publish only products with correct currency and inventory.
+- Checkout recalculates all prices and stock on the server.
+- Manual payments must be independently verified before using “Mark paid”.
+- COD orders should be marked paid only after payment is received at delivery.
+- The database decrements finite stock on the pending→paid transition.
+- Refunding an order does not restore stock automatically; inspect returned goods before a separate inventory adjustment process.
+- Pending unpaid orders do not reserve stock; an admin may be unable to confirm payment if another order consumes the last item first.
 
 ## Backup and recovery
 
-Automated full backup orchestration is not implemented in the current ZIP. Before production use, define a database export frequency, retention, encryption, off-account storage, restore drill, and recovery objectives. A backup is not considered verified until a restore test succeeds.
+A complete automated backup scheduler is not included. Operators must create Turso exports and R2 object backups using a customer-controlled process, encrypt them, store them outside the deployment account and test restore. A backup is verified only after an isolated restore and content/object integrity check.
 
-## CPU and capacity
+## Capacity
 
-PBKDF2 at 600,000 iterations is chosen as a security baseline. Benchmark login and installation on the selected Worker plan. Do not silently reduce the work factor to fit a free CPU limit. Upgrade the plan or choose a reviewed authentication architecture if the workload exceeds the available CPU budget.
+Benchmark the PBKDF2 600,000-iteration cost against the selected Cloudflare Worker CPU allowance. Do not weaken the work factor to fit a quota. Monitor request/day, CPU time, memory, Turso rows read/written, database storage and R2 storage/operations.
+
+## Known operational gaps in 1.2.0
+
+No automated backup orchestration, email delivery, online payment provider, shipping/tax engine, live remote Marketplace, multi-site administration or independent penetration test is included.

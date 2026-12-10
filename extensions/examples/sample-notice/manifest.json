@@ -1,0 +1,11 @@
+{
+  "id": "sample-notice",
+  "name": "Sample Notice Block",
+  "version": "1.0.0",
+  "description": "A simple declarative notice block for NexaOS pages.",
+  "author": "NexaOS Extension Example",
+  "type": "declarative",
+  "coreCompatibility": ">=1.0.0 <2.0.0",
+  "permissions": ["blocks.register"],
+  "capabilities": ["blocks"]
+}

@@ -1,22 +1,24 @@
-# Incident Response
+# NexaOS Incident Response 1.2.0
 
 ## Severity
 
-- Critical: confirmed remote code execution, cross-install data exposure, credential compromise, or owner-account takeover.
-- High: authorization bypass, sensitive data exposure, or persistent compromise of a customer installation.
-- Medium: limited abuse requiring authentication or substantial preconditions.
+- Critical: confirmed RCE, cross-install data exposure, credential compromise or owner takeover.
+- High: authorization bypass, private media disclosure, persistent Worker compromise or payment/order integrity compromise.
+- Medium: authenticated abuse or limited data exposure requiring material preconditions.
 - Low: informational issue without meaningful security impact.
 
 ## Response sequence
 
-1. Preserve relevant Worker and GitHub deployment logs.
-2. Identify affected installation IDs and release digests.
-3. Revoke compromised Cloudflare, Turso, GitHub, and session credentials.
-4. Rotate `SESSION_SECRET` and `RATE_LIMIT_SECRET` where compromise is plausible; invalidate sessions.
-5. Isolate the affected Worker or disable the affected integration.
-6. Restore from a known-good release and verified backup if integrity is uncertain.
-7. Review database audit events and external provider activity.
-8. Patch, test, and deploy a signed/verified release when release signing is implemented.
-9. Document root cause, scope, customer impact, and corrective actions.
+1. Preserve Cloudflare Worker, GitHub Actions and relevant Turso audit/deployment evidence.
+2. Identify affected installation ID, Worker name, release version and artifact digest.
+3. Revoke compromised Cloudflare, GitHub, Turso and extension signing credentials.
+4. Rotate `SESSION_SECRET` and `RATE_LIMIT_SECRET` where compromise is plausible and invalidate sessions.
+5. Disable the affected extension, route or integration; do not execute untrusted code to investigate.
+6. Isolate the affected Worker if integrity is uncertain.
+7. Export database and R2 evidence to protected storage before destructive remediation.
+8. Restore a known-good signed/reviewed release and verified backup where necessary.
+9. Review account activity, order/payment changes, media access and extension audit events.
+10. Patch, run security tests, deploy to staging, verify and then promote to production.
+11. Document root cause, data scope, customer impact, timeline and corrective actions.
 
-Do not destroy logs or database evidence during containment. This document is a response procedure; automated incident orchestration is not implemented in the current foundation.
+Do not delete logs or overwrite database evidence during containment. Automated incident orchestration and a central vendor alert service are not included in this release.

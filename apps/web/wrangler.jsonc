@@ -1,0 +1,19 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "nexaos-customer-site",
+  "main": "../../workers/app.ts",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../../build/client",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  "r2_buckets": [
+    { "binding": "MEDIA_BUCKET", "bucket_name": "nexaos-media" }
+  ],
+  "vars": {
+    "APP_ENV": "production",
+    "PRODUCT_ID": "nexaos"
+  }
+}

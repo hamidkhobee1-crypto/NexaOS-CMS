@@ -1,87 +1,91 @@
-# NexaOS Installation Guide
+# NexaOS Installation 1.2.0
 
-This guide describes a customer-owned installation. Infrastructure provisioning and browser installation are different operations.
+NexaOS uses two separate installation stages. The browser installer resembles a familiar guided CMS setup. Infrastructure provisioning remains a local CLI/deployment operation so provider credentials are never collected by a public browser form.
 
-## 1. Prepare customer accounts
+## Prerequisites
 
-Create a private GitHub repository for the deployment. Create a Turso database for this customer. Create a Cloudflare API token with only the permissions required to deploy the selected Worker and manage its Worker secrets. Do not reuse a broad personal access token.
+- GitHub private repository owned by the customer.
+- Cloudflare account with Workers, R2 and custom-domain permissions as required.
+- Turso database and separate runtime/migration credentials.
+- Node.js 22.12 or newer; GitHub Actions is standardized on Node.js 22.12.0.
+- npm and network access to the package registry.
+- A production HTTPS hostname routed to the customer Worker.
 
-Create two different Turso credentials where supported by the selected Turso plan:
+## 1. Prepare the deployment repository
 
-- migration credential: used only by the migration runner and CI;
-- runtime credential: used by the Worker for application queries.
+Extract the NexaOS release archive, create an empty private customer repository, and push the project contents. Do not commit `.env`, `.dev.vars`, database exports, tokens or private signing keys.
 
-The runtime credential must not be used by the migration runner. The migration credential must never be placed in Cloudflare Worker Secrets.
+The archive currently does not include a transitive dependency lockfile because dependency installation could not be completed in the artifact environment. Run `npm install` in a network-enabled environment, review and commit the generated `package-lock.json`, then use `npm ci` in CI.
 
-## 2. Prepare local configuration
+## 2. Initialize local credentials
 
-After extracting the ZIP and installing packages, run:
+Run:
 
 ```bash
+npm install
 npm run cli -- init
-```
-
-This creates `.env` with generated high-entropy session, rate-limit, and one-time installation secrets. The command refuses to overwrite an existing `.env`.
-
-Complete the remaining account-specific values in `.env`. The file is ignored by Git.
-
-## 3. Check prerequisites
-
-```bash
 npm run cli -- doctor
 ```
 
-The command checks Node.js, required environment settings, and Wrangler availability. It does not claim that remote permissions are valid; deployment verifies those credentials with the provider.
+The CLI creates `.env` with random session, rate-limit and one-time installer secrets using restrictive local file permissions. It refuses to overwrite an existing `.env`.
 
-## 4. Deploy
+Complete the required environment values:
+
+- `TURSO_DATABASE_URL`
+- `TURSO_MIGRATION_AUTH_TOKEN`
+- `TURSO_RUNTIME_AUTH_TOKEN`
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- generated `SESSION_SECRET`
+- generated `RATE_LIMIT_SECRET`
+- generated `INSTALLATION_KEY`
+
+For signed extension upload, additionally configure `EXTENSION_TRUSTED_PUBLIC_KEY` and `EXTENSION_TRUSTED_KEY_ID`. Leave both empty to disable signed ZIP upload.
+
+## 3. Deploy infrastructure and application
+
+Review the unique Worker name in `apps/web/wrangler.jsonc`. The CLI runs typecheck, automated tests, static security checks, build, migration, ensures the `nexaos-media` R2 bucket exists, binds runtime-only secrets and deploys the Worker.
 
 ```bash
 npm run cli -- deploy
 ```
 
-The command:
+The Cloudflare API token must have the permissions needed for Workers script deployments, Worker secrets, R2 bucket management and account access. Use a narrowly scoped token for the target account.
 
-1. runs type checking, unit/architecture tests, and static security checks;
-2. builds the Worker and verifies the installation state;
-3. applies pending SQL migrations using the migration-only credential;
-4. writes runtime credentials and application secrets to Cloudflare Worker Secrets;
-5. deploys the Worker.
+The CLI does not create or configure a custom domain's DNS ownership for you. Configure the hostname in Cloudflare, attach it to the deployed Worker, and verify that requests reach the intended Worker before continuing.
 
-The Worker name is configured in `apps/web/wrangler.jsonc`. Change it before deployment if the default name is already in use.
+## 4. Complete the browser installer
 
-## 5. Complete browser installation
+Open the deployed HTTPS hostname and visit `/setup`. The installer checks the database and asks for:
 
-After deployment, bind the customer's verified custom domain to the Worker through Cloudflare and wait for HTTPS to become active. Open that exact HTTPS hostname and visit `/setup`. Enter the one-time installation key from the local `.env`, the site details, and the initial owner credentials. The password must be at least 14 characters. The installer records the hostname used for this request as the initial site domain.
+- site name and URL slug;
+- locale and timezone;
+- initial owner display name and email;
+- unique owner password;
+- one-time installation key from local `.env`.
 
-The installer creates the first owner, initial site, membership, registered hostname, system installation record, and audit event in one database batch. Concurrent installation attempts are constrained by the unique system installation record.
+The installation write is atomic. It creates the owner, initial site, membership, primary hostname, default theme and immutable product installation record. A unique constraint prevents a second installation claim.
 
-After successful installation, run:
+After successful installation, the browser is redirected to login.
+
+## 5. Lock the installer
+
+Run:
 
 ```bash
 npm run cli -- lock-installer
 ```
 
-This removes `INSTALLATION_KEY` from the Worker and local `.env`. If you added the key as a GitHub Actions secret, delete that repository secret manually after the successful installation. The setup route is also blocked by the database installation record.
+This deletes the `INSTALLATION_KEY` Worker secret and removes it from local `.env`. If the key was separately stored as a GitHub Actions secret, remove that secret manually. The database installation record also prevents another first-time installation.
 
-## 6. Domain scope
+## 6. Initial administration
 
-The initial foundation does not include a domain-management UI. Register and verify the final customer domain in Cloudflare before completing `/setup`. If the domain changes later, do not point traffic at an unregistered hostname; domain-management operations require a future authenticated implementation.
+Sign in and use the built-in Marketplace to activate Page Builder, Media Library, Commerce and SEO as needed. Use the Themes area to install/activate one of the bundled themes. Configure the R2 binding and verify uploads before adding production media.
 
-## 7. GitHub Actions
+## Recovery
 
-In the customer deployment repository, configure these Actions secrets:
+If the installer was locked before completion, do not re-open it by editing database rows. Use a controlled recovery process with database backup, a fresh one-time key generated by `nexa generate-install-key`, and an authenticated operator procedure. Recovery must be logged and reviewed.
 
-- `CLOUDFLARE_API_TOKEN`
-- `CLOUDFLARE_ACCOUNT_ID`
-- `TURSO_DATABASE_URL`
-- `TURSO_MIGRATION_AUTH_TOKEN`
-- `TURSO_RUNTIME_AUTH_TOKEN`
-- `SESSION_SECRET`
-- `RATE_LIMIT_SECRET`
-- `INSTALLATION_KEY`
+## Current limitations
 
-The included workflow uses the migration credential only in the migration step. It writes the runtime credential to Worker Secrets. Do not expose secrets to pull-request workflows from untrusted forks.
-
-## Recovery warning
-
-This release does not provide an automated full backup/restore orchestration command. Before production use, establish and test a Turso database backup and R2/object backup strategy appropriate to the customer's enabled services. Do not run destructive migrations without a verified backup.
+The installer configures one primary website per customer deployment. A full multi-site dashboard, domain-verification workflow and site switching are not included. The custom domain must be prepared by the operator in Cloudflare. The browser installer does not provision GitHub, Cloudflare or Turso itself.

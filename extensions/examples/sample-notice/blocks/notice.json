@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "title": "Notice",
+  "fields": [
+    {
+      "name": "title",
+      "label": "عنوان اعلان",
+      "type": "text",
+      "maxLength": 120,
+      "defaultValue": "اطلاعیه مهم"
+    },
+    {
+      "name": "body",
+      "label": "متن اعلان",
+      "type": "textarea",
+      "maxLength": 1200,
+      "defaultValue": "متن اطلاعیه را وارد کنید."
+    },
+    {
+      "name": "link",
+      "label": "پیوند",
+      "type": "url",
+      "maxLength": 500,
+      "defaultValue": "/"
+    }
+  ]
+}

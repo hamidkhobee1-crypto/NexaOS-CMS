@@ -1,0 +1,32 @@
+import { index, route } from "@react-router/dev/routes";
+
+export default [
+  index("routes/home.tsx"),
+  route("setup", "routes/setup.tsx"),
+  route("login", "routes/login.tsx"),
+  route("logout", "routes/logout.ts"),
+  route("admin", "routes/admin.tsx", [
+    index("routes/admin-home.tsx"),
+    route("content", "routes/admin-content.tsx"),
+    route("settings", "routes/admin-settings.tsx"),
+    route("themes", "routes/admin-themes.tsx"),
+    route("builder", "routes/admin-builder.tsx"),
+    route("builder/:contentId", "routes/admin-builder-edit.tsx"),
+    route("preview/:contentId", "routes/admin-preview.tsx"),
+    route("marketplace", "routes/admin-marketplace.tsx"),
+    route("media", "routes/admin-media.tsx"),
+    route("store", "routes/admin-products.tsx"),
+    route("orders", "routes/admin-orders.tsx"),
+    route("audit", "routes/admin-audit.tsx"),
+  ]),
+  route("api/health", "routes/api-health.ts"),
+  route("api/identity", "routes/api-identity.ts"),
+  route("shop", "routes/shop.tsx"),
+  route("shop/:slug", "routes/shop-product.tsx"),
+  route("cart", "routes/cart.tsx"),
+  route("checkout", "routes/checkout.tsx"),
+  route("order/:orderId", "routes/order-complete.tsx"),
+  route("media/:assetId", "routes/media-file.ts"),
+  route("file/:fileId", "routes/file-download.ts"),
+  route(":slug", "routes/public-page.tsx"),
+];
