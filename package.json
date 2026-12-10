@@ -6,10 +6,10 @@
   "license": "UNLICENSED",
   "engines": { "node": ">=22.22.0" },
   "scripts": {
-    "dev": "react-router dev",
-    "typegen": "react-router typegen",
+    "dev": "node scripts/react-router-cli.mjs dev",
+    "typegen": "node scripts/react-router-cli.mjs typegen",
     "typecheck": "npm run typegen && tsc --noEmit",
-    "build": "react-router build",
+    "build": "node scripts/react-router-cli.mjs build",
     "preview": "wrangler dev --config apps/web/wrangler.jsonc",
     "deploy": "wrangler deploy --config apps/web/wrangler.jsonc",
     "db:migrate": "tsx scripts/migrate.ts",
