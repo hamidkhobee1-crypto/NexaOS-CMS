@@ -1,0 +1,78 @@
+name: NexaOS Customer Deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexaos-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.12.0
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate required deployment secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_MIGRATION_AUTH_TOKEN: ${{ secrets.TURSO_MIGRATION_AUTH_TOKEN }}
+          TURSO_RUNTIME_AUTH_TOKEN: ${{ secrets.TURSO_RUNTIME_AUTH_TOKEN }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          RATE_LIMIT_SECRET: ${{ secrets.RATE_LIMIT_SECRET }}
+          INSTALLATION_KEY: ${{ secrets.INSTALLATION_KEY }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$TURSO_DATABASE_URL"
+          test -n "$TURSO_MIGRATION_AUTH_TOKEN"
+          test -n "$TURSO_RUNTIME_AUTH_TOKEN"
+          test "${#SESSION_SECRET}" -ge 32
+          test "${#RATE_LIMIT_SECRET}" -ge 32
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Static security checks
+        run: npm run security:check
+      - name: Build
+        run: npm run build
+      - name: Apply database migrations
+        run: npm run db:migrate
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_MIGRATION_AUTH_TOKEN: ${{ secrets.TURSO_MIGRATION_AUTH_TOKEN }}
+      - name: Bind runtime secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_RUNTIME_AUTH_TOKEN: ${{ secrets.TURSO_RUNTIME_AUTH_TOKEN }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          RATE_LIMIT_SECRET: ${{ secrets.RATE_LIMIT_SECRET }}
+          INSTALLATION_KEY: ${{ secrets.INSTALLATION_KEY }}
+        run: |
+          printf '%s' "$TURSO_DATABASE_URL" | npx wrangler secret put DB_URL --config apps/web/wrangler.jsonc
+          printf '%s' "$TURSO_RUNTIME_AUTH_TOKEN" | npx wrangler secret put DB_AUTH_TOKEN --config apps/web/wrangler.jsonc
+          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/web/wrangler.jsonc
+          printf '%s' "$RATE_LIMIT_SECRET" | npx wrangler secret put RATE_LIMIT_SECRET --config apps/web/wrangler.jsonc
+          if [ -n "$INSTALLATION_KEY" ]; then
+            printf '%s' "$INSTALLATION_KEY" | npx wrangler secret put INSTALLATION_KEY --config apps/web/wrangler.jsonc
+          fi
+      - name: Deploy Worker
+        run: npx wrangler deploy --config apps/web/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
