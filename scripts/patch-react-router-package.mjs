@@ -2,7 +2,16 @@ import { access, readFile, writeFile } from "node:fs/promises";
 
 const packageDirectory = new URL("../node_modules/@react-router/dev/", import.meta.url);
 const packageJsonUrl = new URL("package.json", packageDirectory);
-const packageJson = JSON.parse(await readFile(packageJsonUrl, "utf8"));
+let packageJson;
+try {
+  packageJson = JSON.parse(await readFile(packageJsonUrl, "utf8"));
+} catch (error) {
+  if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+    process.stdout.write("Skipping React Router patch during an internal dependency refresh.\n");
+    process.exit(0);
+  }
+  throw error;
+}
 
 if (packageJson.name !== "@react-router/dev" || packageJson.version !== "8.5.4") {
   throw new Error("NexaOS compatibility patch expects @react-router/dev 8.5.4.");
