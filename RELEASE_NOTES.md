@@ -1,17 +1,30 @@
-# NexaOS 1.2.1 — Release Notes
+# NexaOS CMS 1.2.6 — Release Notes
 
-## Changes
+## 1.2.6 — Backup archive validation
 
-- Added an administrator-only audit history screen with category filters and bounded pagination.
-- Added successful login and session termination audit events.
-- Exposed audit history from the administration navigation and dashboard shortcuts.
-- Kept audit records append-only; the screen is read-only.
+- Added bounded ZIP archive parsing without extracting files to a filesystem.
+- Validates ZIP entry paths, duplicate names, local headers, central directory structure, CRC-32, archive and manifest size limits.
+- Validates manifest format/version, site identity and generation timestamp.
+- Validates media metadata, site-scoped R2 object keys, object counts, per-object and aggregate sizes, archive paths and SHA-256 digests.
+- Added an administrator-only upload and non-mutating restore preview.
+- Registered the backup route and added it to the administrator navigation.
+
+## 1.2.4–1.2.5 — Site backup
+
+- Replaced JSON-only export with a ZIP archive containing the site manifest and actual R2 media bytes.
+- Verified media byte size and SHA-256 before packaging.
+- Enforced object, manifest and archive size limits and rejected duplicate media IDs/object keys.
+- Generated archive paths from validated identifiers rather than user-controlled paths.
+
+## 1.2.2–1.2.3 — Audit and export
+
+- Added expandable JSON details to the read-only audit history.
+- Added site-scoped logical export and explicit exclusions for authentication secrets and global installation identity.
 
 ## Verification status
 
-- Python SQLite migration simulation: passed (four migrations).
-- Static security checks: passed.
-- Node test suite and TypeScript/production build: not run in this environment because dependencies are not installed and npm registry access timed out.
-- Live Turso, R2, Cloudflare Worker, browser and penetration tests: not performed.
+Local artifact checks for 1.2.6: 64 Node tests passed; static security checks passed; four SQLite migration/integrity scenarios passed. GitHub Actions, TypeScript build, live Turso/R2, deployed Worker, browser and independent penetration tests remain unverified until those checks run in connected environments.
 
-See `BUILD_STATUS.md` for the complete implementation boundary and release gates.
+## Remaining work
+
+Actual restore/import, transactional rollback, scheduled backups, retention policies, off-account replication and a production restore drill are not implemented.
