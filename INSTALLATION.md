@@ -1,68 +1,45 @@
-# NexaOS Installation 1.2.0
+# NexaOS Installation 1.2.6
 
-NexaOS uses two separate installation stages. The browser installer resembles a familiar guided CMS setup. Infrastructure provisioning remains a local CLI/deployment operation so provider credentials are never collected by a public browser form.
+NexaOS uses two separate installation stages. The browser installer provides a guided CMS setup. Infrastructure provisioning remains a local CLI or GitHub Actions operation so provider credentials are not collected by a public browser form.
 
 ## Prerequisites
 
-- GitHub private repository owned by the customer.
-- Cloudflare account with Workers, R2 and custom-domain permissions as required.
-- Turso database and separate runtime/migration credentials.
-- Node.js 22.12 or newer; GitHub Actions is standardized on Node.js 22.12.0.
+- Customer-owned private GitHub repository.
+- Cloudflare account with Workers and R2 access.
+- Turso database with separate runtime and migration credentials.
+- Node.js 22.22.0 or newer.
 - npm and network access to the package registry.
-- A production HTTPS hostname routed to the customer Worker.
+- Production HTTPS hostname routed to the customer Worker.
 
 ## 1. Prepare the deployment repository
 
-Extract the NexaOS release archive, create an empty private customer repository, and push the project contents. Do not commit `.env`, `.dev.vars`, database exports, tokens or private signing keys.
+Extract the NexaOS release archive, create a private customer repository, and push the project contents. Do not commit .env, .dev.vars, database exports, tokens or private signing keys.
 
-The archive currently does not include a transitive dependency lockfile because dependency installation could not be completed in the artifact environment. Run `npm install` in a network-enabled environment, review and commit the generated `package-lock.json`, then use `npm ci` in CI.
+The repository does not include a generated transitive dependency lockfile. Run npm install in a network-enabled environment and commit the generated package-lock.json before relying on reproducible npm ci installs.
 
 ## 2. Initialize local credentials
 
-Run:
+Run npm install, npm run cli -- init, then npm run cli -- doctor.
 
-```bash
-npm install
-npm run cli -- init
-npm run cli -- doctor
-```
+The CLI creates .env with random session, rate-limit and one-time installer secrets using restrictive local file permissions. It refuses to overwrite an existing .env.
 
-The CLI creates `.env` with random session, rate-limit and one-time installer secrets using restrictive local file permissions. It refuses to overwrite an existing `.env`.
+Complete the required values: TURSO_DATABASE_URL, TURSO_MIGRATION_AUTH_TOKEN, TURSO_RUNTIME_AUTH_TOKEN, CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. SESSION_SECRET, RATE_LIMIT_SECRET and INSTALLATION_KEY are generated locally.
 
-Complete the required environment values:
-
-- `TURSO_DATABASE_URL`
-- `TURSO_MIGRATION_AUTH_TOKEN`
-- `TURSO_RUNTIME_AUTH_TOKEN`
-- `CLOUDFLARE_API_TOKEN`
-- `CLOUDFLARE_ACCOUNT_ID`
-- generated `SESSION_SECRET`
-- generated `RATE_LIMIT_SECRET`
-- generated `INSTALLATION_KEY`
-
-For signed extension upload, additionally configure `EXTENSION_TRUSTED_PUBLIC_KEY` and `EXTENSION_TRUSTED_KEY_ID`. Leave both empty to disable signed ZIP upload.
+For signed extension upload, configure EXTENSION_TRUSTED_PUBLIC_KEY and EXTENSION_TRUSTED_KEY_ID. Leave both empty to disable signed ZIP upload.
 
 ## 3. Deploy infrastructure and application
 
-Review the unique Worker name in `apps/web/wrangler.jsonc`. The CLI runs typecheck, automated tests, static security checks, build, migration, ensures the `nexaos-media` R2 bucket exists, binds runtime-only secrets and deploys the Worker.
+Review the Worker name in apps/web/wrangler.jsonc. The local CLI runs typecheck, automated tests, static security checks, build, database migration, R2 bucket provisioning, runtime secret binding and Worker deployment.
 
-```bash
-npm run cli -- deploy
-```
+Run npm run cli -- deploy.
 
-The Cloudflare API token must have the permissions needed for Workers script deployments, Worker secrets, R2 bucket management and account access. Use a narrowly scoped token for the target account.
+The Cloudflare API token needs permissions for Worker deployment, Worker secrets, R2 bucket management and account access. Use a narrowly scoped token for the target account.
 
-The CLI does not create or configure a custom domain's DNS ownership for you. Configure the hostname in Cloudflare, attach it to the deployed Worker, and verify that requests reach the intended Worker before continuing.
+The CLI does not configure custom-domain DNS ownership. Configure the hostname in Cloudflare, attach it to the Worker, and verify routing before continuing.
 
 ## 4. Complete the browser installer
 
-Open the deployed HTTPS hostname and visit `/setup`. The installer checks the database and asks for:
-
-- site name and URL slug;
-- locale and timezone;
-- initial owner display name and email;
-- unique owner password;
-- one-time installation key from local `.env`.
+Open the deployed HTTPS hostname and visit /setup. The installer checks the database and requests the site name and slug, locale and timezone, initial owner name and email, owner password and one-time installation key from local .env.
 
 The installation write is atomic. It creates the owner, initial site, membership, primary hostname, default theme and immutable product installation record. A unique constraint prevents a second installation claim.
 
@@ -70,21 +47,17 @@ After successful installation, the browser is redirected to login.
 
 ## 5. Lock the installer
 
-Run:
+Run npm run cli -- lock-installer.
 
-```bash
-npm run cli -- lock-installer
-```
-
-This deletes the `INSTALLATION_KEY` Worker secret and removes it from local `.env`. If the key was separately stored as a GitHub Actions secret, remove that secret manually. The database installation record also prevents another first-time installation.
+This deletes the INSTALLATION_KEY Worker secret and removes it from local .env. If the key was separately stored as a GitHub Actions secret, remove that secret manually. The database installation record also prevents another first-time installation.
 
 ## 6. Initial administration
 
-Sign in and use the built-in Marketplace to activate Page Builder, Media Library, Commerce and SEO as needed. Use the Themes area to install/activate one of the bundled themes. Configure the R2 binding and verify uploads before adding production media.
+Sign in and use the built-in Marketplace to activate Page Builder, Media Library, Commerce and SEO as needed. Use Themes to activate one of the bundled themes. Verify R2 uploads before adding production media.
 
 ## Recovery
 
-If the installer was locked before completion, do not re-open it by editing database rows. Use a controlled recovery process with database backup, a fresh one-time key generated by `nexa generate-install-key`, and an authenticated operator procedure. Recovery must be logged and reviewed.
+If the installer was locked before completion, do not re-open it by editing database rows. Use a controlled recovery process with a database backup, a fresh one-time key generated by the CLI and an authenticated operator procedure. Recovery must be logged and reviewed.
 
 ## Current limitations
 
