@@ -30,7 +30,7 @@ NexaOS runs as an independent installation for each customer: one GitHub deploym
 
 ## Requirements
 
-- Node.js 22.12 or newer.
+- Node.js 22.22.0 or newer.
 - Python 3 for the SQLite migration simulation.
 - Cloudflare account with a Worker and R2 bucket.
 - Turso database with separate migration/runtime credentials.
