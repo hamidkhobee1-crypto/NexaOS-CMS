@@ -11,7 +11,7 @@
 - R2 media library with site-scoped object keys, MIME/signature validation, SHA-256 metadata and protected delivery.
 - Product catalog, stock tracking, signed cart, checkout, order snapshots and manual/COD payment handling.
 - Append-only administrator audit history with filters, bounded pagination and expandable JSON detail display.
-- Site-data export and ZIP backup containing manifest plus verified media object bytes.
+- Site-data export and ZIP backup containing manifest plus verified R2 media object bytes.
 - Non-mutating backup archive validation and restore preview in the administrator panel.
 - GitHub Actions CI and manual deployment workflows.
 
@@ -23,25 +23,25 @@ The restore validator rejects unsupported ZIP formats, invalid directory metadat
 
 **Restore is not implemented.** The current upload flow only validates an archive and returns a preview. It does not write to Turso or R2. Transactional import, object restoration, rollback, scheduled backups, retention and off-account replication remain outstanding.
 
-## Local artifact checks
+## GitHub Actions verification
 
+Main branch CI run 48665564035 completed successfully on Node.js 22.22.0:
+
+- TypeScript type generation and compiler: passed.
 - Node test suite: 64 passed, 0 failed.
 - Static security source checks: passed. This is not a penetration test.
-- Python SQLite migration/integrity simulation: four migrations passed.
-- ZIP integrity checks: performed during artifact packaging.
+- SQLite migration/integrity simulation: four migrations passed.
+- React Router/Vite production build: passed.
 
 ## Not verified
 
-- GitHub Actions CI on this release branch.
-- TypeScript type generation and compiler.
-- React Router/Vite production build.
 - Live Turso connectivity and migration on a customer database.
 - Live R2 upload/download from a deployed Worker.
 - Cloudflare deployment and custom-domain routing.
 - Browser end-to-end, accessibility and load testing.
 - Independent penetration test or OWASP ASVS certification.
 
-The archive does not include a generated package lockfile. Generate and commit package-lock.json in a network-enabled environment before switching CI to npm ci.
+The repository does not include a generated package lockfile. Generate and commit package-lock.json in a network-enabled environment before switching CI to npm ci.
 
 ## Product boundaries
 
