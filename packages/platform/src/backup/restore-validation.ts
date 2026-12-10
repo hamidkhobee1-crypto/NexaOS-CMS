@@ -4,6 +4,12 @@ const MAX_MEDIA_BYTES = 32 * 1024 * 1024;
 const MAX_MEDIA_OBJECTS = 500;
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) {
@@ -24,6 +30,7 @@ function parseStoredZip(input: Uint8Array): Map<string, Uint8Array> {
   let totalExpanded = 0;
   while (offset + 4 <= input.byteLength && read32(view, offset) === 0x04034b50) {
     if (offset + 30 > input.byteLength) throw new Error("Backup ZIP local header is truncated.");
+    if (files.size >= MAX_MEDIA_OBJECTS + 1) throw new Error("Backup ZIP contains too many entries.");
     const flags = read16(view, offset + 6);
     const method = read16(view, offset + 8);
     const checksum = read32(view, offset + 14);
@@ -52,19 +59,27 @@ function parseStoredZip(input: Uint8Array): Map<string, Uint8Array> {
   }
   const endOffset = input.byteLength - 22;
   if (offset > endOffset || read32(view, endOffset) !== 0x06054b50) throw new Error("Backup ZIP central directory or end record is invalid.");
+  const diskNumber = read16(view, endOffset + 4);
+  const centralDisk = read16(view, endOffset + 6);
+  const entriesOnDisk = read16(view, endOffset + 8);
   const entryCount = read16(view, endOffset + 10);
   const centralSize = read32(view, endOffset + 12);
   const centralOffset = read32(view, endOffset + 16);
-  if (entryCount !== files.size || centralOffset !== offset || centralOffset + centralSize !== endOffset) throw new Error("Backup ZIP directory metadata does not match its entries.");
+  const commentLength = read16(view, endOffset + 20);
+  if (diskNumber !== 0 || centralDisk !== 0 || entriesOnDisk !== entryCount || commentLength !== 0) throw new Error("Unsupported multi-disk ZIP or trailing archive comment.");
+  if (entryCount > MAX_MEDIA_OBJECTS + 1 || entryCount !== files.size || centralOffset !== offset || centralOffset + centralSize !== endOffset) throw new Error("Backup ZIP directory metadata does not match its entries.");
   let centralCursor = centralOffset;
   const centralNames = new Set<string>();
   for (let index = 0; index < entryCount; index++) {
     if (centralCursor + 46 > endOffset || read32(view, centralCursor) !== 0x02014b50) throw new Error("Backup ZIP central directory entry is invalid.");
+    const flags = read16(view, centralCursor + 8);
+    const method = read16(view, centralCursor + 10);
     const nameLength = read16(view, centralCursor + 28);
     const extraLength = read16(view, centralCursor + 30);
     const commentLength = read16(view, centralCursor + 32);
+    const diskStart = read16(view, centralCursor + 34);
     const end = centralCursor + 46 + nameLength + extraLength + commentLength;
-    if (end > endOffset) throw new Error("Backup ZIP central directory entry is truncated.");
+    if (end > endOffset || flags !== 0x0800 || method !== 0 || diskStart !== 0) throw new Error("Backup ZIP central directory entry is invalid.");
     let name: string;
     try { name = decoder.decode(input.subarray(centralCursor + 46, centralCursor + 46 + nameLength)); }
     catch { throw new Error("Backup ZIP central directory contains an invalid name."); }
@@ -161,7 +176,7 @@ export async function validateSiteBackupArchive(input: Uint8Array, expectedSiteI
     expectedEntries.add(entry);
     const bytes = entries.get(entry);
     if (!bytes || bytes.byteLength !== record.byte_size) throw new Error(`Backup media is missing or has an unexpected size: ${record.id}`);
-    const digest = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+    const digest = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", toArrayBuffer(bytes))));
     if (digest !== record.sha256.toLowerCase()) throw new Error(`Backup media checksum mismatch: ${record.id}`);
   }
   if (entries.size !== expectedEntries.size || [...entries.keys()].some((name) => !expectedEntries.has(name))) throw new Error("Backup contains unexpected or unreferenced archive entries.");
