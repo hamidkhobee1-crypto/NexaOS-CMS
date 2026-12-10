@@ -106,13 +106,13 @@ export async function action({ request, context }: { request: Request; context: 
       },
       {
         sql: `INSERT INTO system_installation (id, installation_id, product_id, creator, version, completed_at)
-              VALUES (1, ?, ?, ?, '1.2.1', ?)`,
+              VALUES (1, ?, ?, ?, '1.2.6', ?)`,
         args: [installationId, PRODUCT_IDENTITY.productId, PRODUCT_IDENTITY.creator, now],
       },
       {
         sql: `INSERT INTO audit_events (id, actor_user_id, action, target_type, target_id, details_json, created_at)
               VALUES (?, ?, 'system.installed', 'system', ?, ?, ?)`,
-        args: [crypto.randomUUID(), userId, installationId, JSON.stringify({ creator: PRODUCT_IDENTITY.creator, installationKeyDigest }), now],
+        args: [crypto.randomUUID(), userId, installationId, JSON.stringify({ creator: PRODUCT_IDENTITY.creator, installKeyDigest }), now],
       },
     ], "immediate");
 
