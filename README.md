@@ -23,7 +23,7 @@ NexaOS runs as an independent installation for each customer: one GitHub deploym
 - **Core:** identity, sessions, authorization, installation state, site resolution, configuration, audit and data-access policy.
 - **Platform Engine:** installer, module registry, declarative extension manager, theme engine, block engine, media manager and migrations.
 - **Application modules:** content, page builder, media, SEO and commerce.
-- **Runtime:** React Router SSR on Cloudflare Workers.
+- **Runtime:** React Router 8.5.4 SSR on Cloudflare Workers, with the Node.js 22.22.0+ baseline and explicit isbot dependency.
 - **Database:** Turso through the serverless compatibility client.
 - **Object storage:** Cloudflare R2.
 - **Delivery:** GitHub Actions and Wrangler.
