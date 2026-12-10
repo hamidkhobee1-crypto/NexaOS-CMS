@@ -45,11 +45,11 @@ test("rejects unsupported site export versions before packaging", async () => {
   );
 });
 
-test("rejects altered archive payloads using CRC validation", async () => {
+test("rejects altered manifest bytes using CRC validation", async () => {
   const archive = await createArchive();
   const corrupted = archive.bytes.slice();
-  corrupted[corrupted.length - 23] ^= 0x01;
-  await assert.rejects(validateSiteBackupArchive(corrupted, SITE_ID));
+  corrupted[43] ^= 0x01;
+  await assert.rejects(validateSiteBackupArchive(corrupted, SITE_ID), /CRC check failed/);
 });
 
 test("rejects unsupported ZIP compression methods", async () => {
