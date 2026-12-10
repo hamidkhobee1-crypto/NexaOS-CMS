@@ -1,58 +1,54 @@
-# NexaOS 1.2.1 Build and Verification Status
+# NexaOS CMS 1.2.6 — Build and Verification Status
 
-## Implemented in this archive
+## Implemented
 
-- Independent customer deployment model with customer-owned GitHub repository, Cloudflare Worker, Turso database, R2 bucket and secrets.
-- Browser installer, one-time installation key, initial owner/site creation, login, session, CSRF and role checks.
-- Typed SQL repositories, four ordered migrations, migration checksum ledger and explicit foreign-key enforcement.
-- Content management for pages and posts, draft/publish workflow and public page rendering.
-- Server-rendered block editor with 13 built-in block types, add/edit/reorder/remove/save, authenticated preview and SEO metadata controls.
-- Built-in module catalog and signed Declarative ZIP upload/update. Uploaded packages contain JSON block schemas only; uploaded executable code is not run.
-- Three bundled themes with per-site installation and activation.
-- R2 media library for JPEG, PNG, GIF and WebP images, plus PDF/TXT/CSV documents; public/private access, metadata and protected delivery.
-- Product catalog, stock tracking, signed cart, multi-product checkout, order snapshots, manual/COD payment and guarded order/payment transitions.
-- Fixed product creator identity `Dr.Hamid` in Core and database constraints.
-- Customer deployment CLI, Cloudflare Worker config, GitHub CI/deployment workflows and project/security documentation.
-- Administrator-only, read-only audit history with category filters, bounded pagination, actor attribution, and successful login/logout events.
+- Customer-owned Cloudflare Worker, Turso database and R2 storage architecture.
+- Browser installer, owner account, login/logout, server-side sessions, CSRF validation and role-based authorization.
+- Four ordered SQLite-compatible migrations with checksum ledger and foreign-key enforcement.
+- Content pages/posts, publication state, SEO metadata and public rendering.
+- Validated block-based Page Builder with 13 block types and authenticated preview.
+- Built-in module catalog, signed Declarative ZIP extensions and three bundled themes.
+- R2 media library with site-scoped object keys, MIME/signature validation, SHA-256 metadata and protected delivery.
+- Product catalog, stock tracking, signed cart, checkout, order snapshots and manual/COD payment handling.
+- Append-only administrator audit history with filters, bounded pagination and expandable JSON detail display.
+- Site-data export and ZIP backup containing manifest plus verified media object bytes.
+- Non-mutating backup archive validation and restore preview in the administrator panel.
+- GitHub Actions CI and manual deployment workflows.
 
-## Maintenance changes in this pass
+## Backup and restore boundary
 
-- Removed the page-builder spacer inline style, which was blocked by the strict `style-src 'self'` Content Security Policy. Spacing now uses a bounded CSS class scale.
-- Added a regression test for CSP-compatible page-builder rendering.
-- Added `rel="noopener noreferrer"` to the external-context shop preview link.
-- Standardized GitHub Actions on Node.js 22.12.0, matching the declared minimum runtime.
-- Added an administrator audit-log screen and navigation entry.
-- Added successful login and logout audit events. Audit history remains append-only and the UI exposes no mutation operation.
+The ZIP backup includes site-scoped database records and supported R2 media objects. Sessions, login-attempt records, password hashes and global installation identity are excluded. Backup limits: 500 media objects, 12 MiB per object, 32 MiB aggregate media, 16 MiB manifest and 48 MiB total archive.
 
-## Checks executed in the artifact environment
+The restore validator rejects unsupported ZIP formats, invalid directory metadata, CRC mismatches, unsafe paths, duplicate entries, unsupported manifest versions, mismatched site IDs, invalid media metadata, missing media and SHA-256 mismatches.
 
-- Python standard-library SQLite migration simulation: **4 migrations** exercised, including foreign keys, order/payment transitions, stock trigger, media tables and immutable product identity.
-- Static security checks passed, including a regression check for inline styles blocked by the strict Content Security Policy. This is a source scan, not a penetration test.
-- ZIP archive integrity and SHA-256 checksum are verified during packaging.
-- The Node test suite, TypeScript check and production build were not run for 1.2.1 because npm dependencies were unavailable and the registry request timed out. The earlier 1.2.0 test result is not counted as verification of this archive.
+**Restore is not implemented.** The current upload flow only validates an archive and returns a preview. It does not write to Turso or R2. Transactional import, object restoration, rollback, scheduled backups, retention and off-account replication remain outstanding.
 
-## Not verified in the artifact environment
+## Local artifact checks
 
-The npm registry timed out during dependency installation in the current environment. Therefore the following are explicitly not claimed as passing:
+- Node test suite: 64 passed, 0 failed.
+- Static security source checks: passed. This is not a penetration test.
+- Python SQLite migration/integrity simulation: four migrations passed.
+- ZIP integrity checks: performed during artifact packaging.
 
-- TypeScript compiler and React Router type generation.
-- Vite/React Router production build and Cloudflare Worker bundle.
-- Live Turso connectivity and migrations against a customer database.
-- Live R2 upload/download in a deployed Worker.
-- Ed25519 package verification in a live Cloudflare Worker runtime.
-- End-to-end browser tests and accessibility audit.
-- Cloudflare deployment, custom-domain routing and production operation.
+## Not verified
+
+- GitHub Actions CI on this release branch.
+- TypeScript type generation and compiler.
+- React Router/Vite production build.
+- Live Turso connectivity and migration on a customer database.
+- Live R2 upload/download from a deployed Worker.
+- Cloudflare deployment and custom-domain routing.
+- Browser end-to-end, accessibility and load testing.
 - Independent penetration test or OWASP ASVS certification.
 
-The archive does not include `package-lock.json`. Run `npm install` in a network-enabled environment, review and commit the generated lockfile, then change CI/deployment installation to `npm ci` before relying on reproducible builds.
+The archive does not include a generated package lockfile. Generate and commit package-lock.json in a network-enabled environment before switching CI to npm ci.
 
-## Explicit feature boundaries in 1.2.0
+## Product boundaries
 
-- Page Builder is a server-rendered block editor, not a drag-and-drop visual canvas.
-- Marketplace is a built-in first-party catalog plus signed Declarative ZIP upload, not a central public store with publisher accounts, ratings, remote search or automatic downloads.
-- Third-party extensions are JSON block-schema packages only. No arbitrary JavaScript, TypeScript, PHP, WebAssembly, server routes or network access is allowed.
-- Themes are three bundled first-party themes. Third-party theme ZIP installation is not included.
-- Media supports selected raster images and PDF/TXT/CSV documents. No video/audio transcoding, image transformation pipeline or resumable multipart upload.
-- Commerce supports manual coordination and cash-on-delivery only. Online payment gateways, tax/shipping calculation, coupons, customer accounts, automatic email, fulfillment and automated refunds are not included.
-- One primary website is initialized per customer deployment. A full multi-site administration and domain-verification workflow are not included.
-- Backup/restore interfaces are documented; complete automated external backup orchestration and a verified production restore drill are not included.
+- One primary website per deployment; multi-site administration and domain verification are not included.
+- Page Builder is a server-rendered form editor, not a drag-and-drop canvas.
+- Third-party extensions are declarative JSON schemas only; uploaded executable code is not run.
+- Marketplace is a built-in catalog and package upload, not a public multi-publisher marketplace.
+- Themes are three bundled first-party themes.
+- Commerce currently supports manual coordination and cash-on-delivery only.
+- Dr.Hamid is fixed in normal CMS settings and data constraints. A deployment owner with full source control can technically replace the Worker program.
