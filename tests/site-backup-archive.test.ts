@@ -3,10 +3,23 @@ import assert from "node:assert/strict";
 import { createSiteBackupArchive } from "../packages/platform/src/backup/archive";
 
 const fileBytes = new TextEncoder().encode("verified-media-content");
-async function digest(bytes: Uint8Array): Promise<string> {
-  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), (value) => value.toString(16).padStart(2, "0")).join("");
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
 }
-function exportFixture(overrides: Record<string, unknown> = {}) {
+async function digest(bytes: Uint8Array): Promise<string> {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", toArrayBuffer(bytes))), (value) => value.toString(16).padStart(2, "0")).join("");
+}
+interface ExportFixture {
+  format: string;
+  formatVersion: number;
+  generatedAt: string;
+  site: { id: string };
+  tables: Record<string, unknown[]>;
+  exclusions: string[];
+}
+function exportFixture(overrides: Partial<ExportFixture> = {}): ExportFixture {
   return {
     format: "nexaos-site-export",
     formatVersion: 1,
