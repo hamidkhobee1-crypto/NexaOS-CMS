@@ -1,268 +1,149 @@
-# NexaOS CMS
-### Modular Website Management System
+# NexaOS CMS 1.2.1
+
+**Created by Dr.Hamid**  
+Independent modular website operating system — customer-owned deployment.
+
+NexaOS is an independently deployed website operating system. Each customer owns a separate GitHub deployment repository, Cloudflare Worker, Turso database, R2 bucket, credentials, domain and backups. One installation currently resolves and manages one primary site; multi-site administration and switching are not included in this release.
+
+The browser installer uses a familiar step-by-step installation experience. This is the only part inspired by WordPress. NexaOS has its own Core, Platform Engine, Page Builder, Theme Engine, extension format and security model. It is not a WordPress clone and does not run PHP.
+
+## Implemented capabilities in 1.2.1
+
+### Core and installation
+
+- React Router server-side rendering on Cloudflare Workers.
+- Browser Installer with a one-time installation key and atomic initial owner/site creation.
+- Local deployment CLI for initialization, prerequisite checks, deployment, installer locking, and extension signing support.
+- Turso database adapter using `@tursodatabase/serverless/compat`.
+- Ordered SQL migrations with SHA-256 checksums and migration ledger.
+- Runtime database credential separated from the migration credential.
+- Secure login/logout, PBKDF2-HMAC-SHA-256 password hashing, opaque server-side sessions, CSRF token validation, same-origin validation, role checks, and administrator-only audit history.
+- Creator identity `Dr.Hamid` compiled into Core and protected from normal settings, themes, modules and public API mutation.
+- Site-scoped content storage and append-only audit events. The administrator audit screen supports category filters and bounded pagination; successful login and logout are recorded.
+
+### Content and Page Builder
+
+- Page and post record creation, draft/publish state, public rendering for published pages.
+- Block-based Page Builder with 13 built-in block types: Hero, Heading, Paragraph, Button, Image, Columns, Quote, Divider, Spacer, List, Card, CTA and Testimonial.
+- Add, edit, reorder, remove, save and authenticated preview flows.
+- Block Schema validation, safe links, public media reference checks and no raw HTML/JavaScript rendering.
+- Per-page SEO title, description, canonical URL and index/noindex controls when the SEO module is active.
+- The editor is server-rendered and form-based. It is not a drag-and-drop live canvas editor and does not ship client-side hydration scripts.
+
+### Marketplace and extensions
+
+- Built-in first-party catalog for Page Builder, Media Library, Commerce and SEO.
+- Per-site install, enable, disable and audit history for catalog modules.
+- Signed ZIP upload and version update for third-party Declarative block extensions.
+- Ed25519 signature verification, SHA-256 package digest verification, reserved vendor namespace, strict ZIP path/size/compression validation and schema validation.
+- Package contents are limited to `manifest.json`, `signature.json` and JSON block schemas under `blocks/`.
+- Arbitrary uploaded executable code is never executed by the main Worker. External executable extensions are not supported.
+- The current Marketplace is a built-in catalog plus signed package upload. It is not a centralized public marketplace service with remote search, publisher accounts, ratings or automatic vendor downloads.
+
+### Themes
 
-**Creator & Product Attribution: Dr.Hamid**
+- Three first-party visual themes: Nexa Standard, Nexa Studio and Nexa Midnight.
+- Install, activate and change theme per site.
+- One active theme per site, enforced by a unique partial index.
+- Theme changes do not delete content or product data.
+- Third-party theme ZIP upload and a public theme marketplace are not included.
 
-[English](#english) | [فارسی](#فارسی)
+### Media library
 
----
+- Cloudflare R2 object storage for JPEG, PNG, GIF and WebP images (maximum 8 MiB each).
+- PDF, UTF-8 TXT and CSV document storage (maximum 12 MiB each).
+- Public/private visibility, filename normalization, content-signature checks, SHA-256 metadata, per-site ownership and protected download routes.
+- Image alt text and visibility editing.
+- Deletion checks for references from page blocks and products.
+- HTML, SVG, JavaScript, executable files, video/audio transcoding, image transformations and resumable multipart upload are not supported.
 
-<a name="english"></a>
-## English
+### Store and commerce
 
-### Overview
+- Product catalog with SKU, slug, description, currency-aware minor-unit prices, optional stock and public image.
+- Product draft, publish, edit and archive operations.
+- Signed, site-scoped cart cookie; cart line/quantity limits; server-side price and stock revalidation at checkout.
+- Multi-product checkout, immutable product/price snapshots in order lines and a restricted order-access cookie.
+- Order list and manual status/payment administration.
+- Payment methods in this release are manual coordination and cash-on-delivery only.
+- Stock is deducted atomically when an administrator confirms payment; database triggers block invalid transitions and insufficient stock.
+- Online payment gateways, shipping-rate calculation, taxes, coupons, customer accounts, automated email, returns/refund automation and fulfillment integrations are not included. A refund record does not automatically restore stock.
 
-NexaOS CMS is a modular website management platform designed to provide an extensible foundation for building and managing websites.
+## Architecture boundaries
 
-The platform is designed around a modular core, independent customer installations, and a guided installation experience inspired by familiar CMS installers.
+- **Core:** identity, authentication, authorization, installation state, site resolution, configuration, audit and database policy.
+- **Platform Engine:** installer, extension manager, theme engine, block engine, media manager, cache boundaries, migrations and update/backup interfaces.
+- **Application Ecosystem:** content, page builder, media, SEO and commerce modules.
+- First-party executable code is included at build time. Third-party ZIP packages are Declarative and schema-only.
+- Each customer installation has an independent database. The current version supports one primary website per installation; the data model includes `site_id` for scoped content.
 
-NexaOS is an independent project and is not a WordPress clone.
+## Technology
 
-### Project Goals
+- Node.js 22.12 or newer, matching the runtime requirement and GitHub Actions configuration.
+- TypeScript strict mode, React, React Router v8 Framework Mode, Vite and Cloudflare Vite Plugin.
+- Cloudflare Workers for SSR/runtime; Cloudflare R2 for media; Cloudflare Queues are reserved for background work and are not required by the current feature flows.
+- Turso with `@tursodatabase/serverless` compatibility client and parameterized SQL repositories.
+- GitHub Actions and Wrangler for customer-owned deployment.
 
-- Modular and extensible architecture
-- Independent installation for each customer
-- Centralized core with isolated customer deployments
-- Professional administration dashboard
-- Secure authentication and authorization
-- Content and page management
-- Theme and extension management
-- Media management
-- E-commerce foundation
-- Multi-language support architecture
-- Cloudflare Workers and Turso deployment model
+## Local setup
 
-### Technology Stack
+1. Extract the ZIP. GitHub does not unpack an uploaded ZIP automatically.
+2. Create an empty private GitHub repository for the customer deployment and push the extracted project contents.
+3. Install the pinned direct dependencies. This archive does not contain a generated transitive lockfile because the package registry was unreachable during artifact creation; generate and commit `package-lock.json` in a network-enabled environment before relying on reproducible CI installs.
+4. Run `npm run cli -- init` to create a local `.env` with unique secrets.
+5. Add the customer Turso and Cloudflare credentials to `.env`. Keep `.env` out of Git.
+6. Run the CLI deployment after reviewing the configuration and the Worker's unique name.
+7. Open the deployed HTTPS domain, complete `/setup`, and run `npm run cli -- lock-installer` to remove the one-time installer key from Worker and local `.env`.
 
-| Component | Technology |
-|---|---|
-| Source Control | GitHub |
-| Runtime | Cloudflare Workers |
-| Database | Turso / LibSQL |
-| Object Storage | Cloudflare R2 |
-| Application | Node.js ecosystem |
-| Deployment | Cloudflare |
+```bash
+npm install
+npm run cli -- init
+npm run cli -- deploy
+```
 
-### Architecture
+## Configuration
 
-NexaOS follows a modular architecture:
+| Variable | Purpose | Sent to Worker? |
+|---|---|---:|
+| `TURSO_DATABASE_URL` | Customer database URL | Yes (`DB_URL`) |
+| `TURSO_MIGRATION_AUTH_TOKEN` | Privileged migration credential | No |
+| `TURSO_RUNTIME_AUTH_TOKEN` | Runtime database credential | Yes (`DB_AUTH_TOKEN`) |
+| `CLOUDFLARE_API_TOKEN` | Deployment authentication | No |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account selector | No |
+| `SESSION_SECRET` | Session and CSRF HMAC key | Yes |
+| `RATE_LIMIT_SECRET` | Cart, order-access and rate-limit HMAC key | Yes |
+| `INSTALLATION_KEY` | One-time browser installer key | Until installer is locked |
+| `EXTENSION_TRUSTED_PUBLIC_KEY` | Raw Ed25519 public key in Base64 | Yes, if signed ZIP install is enabled |
+| `EXTENSION_TRUSTED_KEY_ID` | Signing key identifier | Yes, if signed ZIP install is enabled |
 
-- **Core:** Shared application foundation
-- **Modules:** Functional components that can be enabled or disabled
-- **Themes:** Presentation layer
-- **Extensions:** Declarative extensions with signature verification
-- **Installer:** Guided installation workflow
-- **Administration:** Management dashboard
-- **Database:** Customer-specific database configuration
+The private extension signing key must remain outside the repository and outside Cloudflare Worker secrets. Only its public key is configured in the customer deployment. Never put Cloudflare API credentials or migration tokens into the Worker.
 
-Each customer installation is intended to operate independently.
+## Validation commands
 
-### Current Features — Version 1.2.0
+```bash
+npm run typecheck
+npm test
+npm run security:check
+npm run build
+python tests/verify_migrations.py
+```
 
-- Modular CMS foundation
-- Administration and identity management
-- Page Builder with predefined content blocks
-- SEO configuration
-- Theme Engine with official themes
-- Media Manager with Cloudflare R2 integration foundation
-- Extension management foundation
-- Product and inventory management
-- Shopping cart and order management foundation
-- Database migrations
-- Security controls and audit-related functionality
+The migration simulation uses Python's standard SQLite library. It validates the checked-in SQL logic, including foreign keys, order/payment state triggers, stock behavior, media schema and immutable product identity. It is not a live Turso integration test.
 
-### Security
+## Important runtime constraint
 
-Security is a core design requirement.
+PBKDF2-HMAC-SHA-256 uses 600,000 iterations. Benchmark login and installation on the chosen Cloudflare Worker plan. If the selected CPU allowance is insufficient, use a plan with an adequate CPU allowance or adopt a separately reviewed authentication architecture. Do not silently weaken the password policy.
 
-The project aims to incorporate:
+## Release and security status
 
-- Secure authentication and session management
-- Role-based access control
-- Input validation
-- SQL injection prevention
-- Cross-site scripting (XSS) mitigation
-- CSRF protection
-- Secure extension validation
-- Signed release and extension verification
-- Secrets management through environment variables
-- Security-focused testing and review
+For this 1.2.1 maintenance archive, the SQLite migration simulation and static security checks passed. The Node test suite, TypeScript check and production build could not be run because npm dependencies were unavailable and the registry request timed out. Do not treat the earlier 1.2.0 test count as a fresh verification of this archive.
 
-No software can be guaranteed completely free of vulnerabilities. NexaOS requires continuous security testing and maintenance.
 
-### Installation
+This release has automated unit/architecture tests and static checks, but the artifact-generation environment could not complete dependency installation. Therefore TypeScript type-check, Vite/Worker production build, live Turso connectivity, Cloudflare deployment, end-to-end browser tests and independent penetration testing must pass in the customer's GitHub Actions environment before production use.
 
-The project is intended to be installed and deployed through its source repository.
+Read `BUILD_STATUS.md`, `INSTALLATION.md`, `SECURITY.md`, `THREAT_MODEL.md`, `OPERATIONS.md` and `EXTENSION_SDK.md` before deployment.
 
-Prerequisites:
+## License and product identity
 
-- Node.js compatible with the project configuration
-- npm
-- Git
-- Cloudflare account
-- Turso database
-- Required environment variables
+NexaOS is proprietary software. The official product creator attribution is exactly **Dr.Hamid**. The identity is not editable through normal CMS settings, themes, modules or APIs. A customer with full control of their own Worker and deployment repository can technically replace the deployed program; absolute anti-tamper branding cannot be guaranteed in customer-owned infrastructure.
 
-### Configuration
-
-Sensitive configuration values must be stored in environment variables or the deployment platform's secret-management system.
-
-Never commit API tokens, database credentials, private keys, or other secrets to GitHub.
-
-### Deployment
-
-The intended deployment architecture is:
-
-1. Source code hosted in GitHub.
-2. Application deployed to Cloudflare Workers.
-3. Database hosted on Turso.
-4. Media storage integrated with Cloudflare R2 where configured.
-
-Production deployment must follow successful dependency installation, build verification, security review, and environment validation.
-
-### Project Status
-
-**Version:** 1.2.0  
-**Status:** Development / Initial Foundation
-
-The current codebase is an initial modular foundation. A verified production build and live deployment are not yet confirmed.
-
-Some advanced capabilities, including payment gateway integration and a fully operational public extension marketplace, are outside the verified scope of this version.
-
-### License
-
-License terms are not yet finalized. All rights reserved by the project creator unless a license is explicitly published.
-
----
-
-<a name="فارسی"></a>
-## فارسی
-
-### معرفی
-
-NexaOS CMS یک سامانه مدیریت وب‌سایت ماژولار است که با هدف ایجاد بستری توسعه‌پذیر، حرفه‌ای و قابل گسترش برای ساخت و مدیریت وب‌سایت‌ها طراحی شده است.
-
-معماری پروژه بر پایه هسته ماژولار، نصب مستقل برای هر مشتری و فرایند نصب مرحله‌ای شکل گرفته است.
-
-NexaOS یک پروژه مستقل است و نسخه کپی‌شده وردپرس نیست.
-
-### اهداف پروژه
-
-- معماری ماژولار و توسعه‌پذیر
-- نصب مستقل برای هر مشتری
-- هسته مرکزی با استقرارهای مجزای مشتریان
-- داشبورد مدیریت حرفه‌ای
-- احراز هویت و کنترل دسترسی امن
-- مدیریت محتوا و صفحات
-- مدیریت قالب‌ها و افزونه‌ها
-- مدیریت رسانه‌ها
-- زیرساخت اولیه تجارت الکترونیک
-- معماری پشتیبانی از چند زبان
-- استقرار مبتنی بر Cloudflare Workers و Turso
-
-### فناوری‌های مورد استفاده
-
-| بخش | فناوری |
-|---|---|
-| مدیریت سورس | GitHub |
-| محیط اجرا | Cloudflare Workers |
-| پایگاه داده | Turso / LibSQL |
-| ذخیره‌سازی فایل | Cloudflare R2 |
-| فناوری برنامه | اکوسیستم Node.js |
-| استقرار | Cloudflare |
-
-### معماری
-
-NexaOS از معماری ماژولار استفاده می‌کند:
-
-- **Core:** هسته مشترک برنامه
-- **Modules:** بخش‌های کاربردی قابل فعال‌سازی و غیرفعال‌سازی
-- **Themes:** لایه نمایش و طراحی
-- **Extensions:** افزونه‌های مبتنی بر ساختار Declarative و بررسی امضا
-- **Installer:** فرایند نصب مرحله‌ای
-- **Administration:** داشبورد مدیریت
-- **Database:** تنظیمات پایگاه داده اختصاصی هر مشتری
-
-هر نصب مشتری به‌صورت مستقل فعالیت خواهد کرد.
-
-### امکانات فعلی نسخه 1.2.0
-
-- زیرساخت اولیه CMS ماژولار
-- مدیریت هویت و داشبورد
-- صفحه‌ساز با بلوک‌های محتوایی از پیش تعریف‌شده
-- تنظیمات SEO
-- موتور قالب با قالب‌های رسمی
-- زیرساخت مدیریت رسانه و اتصال به Cloudflare R2
-- زیرساخت مدیریت افزونه‌ها
-- مدیریت محصولات و موجودی
-- زیرساخت سبد خرید و سفارش‌ها
-- Migrationهای پایگاه داده
-- کنترل‌های امنیتی و قابلیت‌های مرتبط با ثبت رویداد
-
-### امنیت
-
-امنیت یکی از اصول اصلی طراحی پروژه است.
-
-موارد مورد توجه:
-
-- احراز هویت و مدیریت نشست امن
-- کنترل دسترسی مبتنی بر نقش
-- اعتبارسنجی ورودی‌ها
-- مقابله با SQL Injection
-- کاهش خطر XSS
-- محافظت در برابر CSRF
-- اعتبارسنجی افزونه‌ها
-- بررسی امضای نسخه‌ها و افزونه‌ها
-- نگهداری اطلاعات محرمانه در متغیرهای محیطی
-- آزمون و بازبینی امنیتی
-
-هیچ نرم‌افزاری را نمی‌توان کاملاً عاری از آسیب‌پذیری تضمین کرد. NexaOS نیازمند آزمون و نگهداری امنیتی مستمر است.
-
-### نصب
-
-پروژه برای نصب و استقرار از طریق مخزن سورس طراحی شده است.
-
-پیش‌نیازها:
-
-- Node.js سازگار با تنظیمات پروژه
-- npm
-- Git
-- حساب Cloudflare
-- پایگاه داده Turso
-- متغیرهای محیطی موردنیاز
-
-### پیکربندی
-
-اطلاعات محرمانه باید در متغیرهای محیطی یا سامانه مدیریت Secret پلتفرم استقرار ذخیره شوند.
-
-از ثبت توکن‌های API، اطلاعات اتصال پایگاه داده، کلیدهای خصوصی و سایر اطلاعات محرمانه در GitHub خودداری کنید.
-
-### استقرار
-
-معماری موردنظر برای استقرار:
-
-1. نگهداری سورس در GitHub
-2. اجرای برنامه روی Cloudflare Workers
-3. میزبانی پایگاه داده روی Turso
-4. اتصال ذخیره‌سازی رسانه به Cloudflare R2 در صورت پیکربندی
-
-استقرار Production باید پس از نصب موفق وابستگی‌ها، تأیید Build، بررسی امنیتی و اعتبارسنجی تنظیمات انجام شود.
-
-### وضعیت پروژه
-
-**نسخه:** 1.2.0  
-**وضعیت:** توسعه / زیرساخت اولیه
-
-نسخه فعلی، پایه اولیه یک سامانه ماژولار است. Build نهایی تأییدشده و استقرار زنده هنوز تأیید نشده‌اند.
-
-برخی قابلیت‌های پیشرفته، از جمله اتصال درگاه پرداخت و بازار عمومی کاملاً عملیاتی افزونه‌ها، در محدوده تأییدشده این نسخه قرار ندارند.
-
-### مجوز
-
-شرایط مجوز هنوز نهایی نشده است. تمام حقوق پروژه متعلق به سازنده است، مگر آنکه مجوز مشخصی به‌صورت رسمی منتشر شود.
-
----
-
-**Creator & Product Attribution: Dr.Hamid**
-
-NexaOS CMS — Modular Website Management System
+Third-party dependencies retain their own licenses. See `THIRD_PARTY_NOTICES.md`.

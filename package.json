@@ -1,8 +1,8 @@
 {
   "name": "nexaos-cms",
-  "version": "1.0.1",
+  "version": "1.2.1",
   "private": true,
-  "description": "NexaOS — independent modular website operating system",
+  "description": "NexaOS — independent modular website operating system by Dr.Hamid",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22.12.0"
@@ -17,14 +17,18 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "deployment:status": "tsx scripts/deployment-status.ts",
     "cli": "tsx tools/cli/src/index.ts",
-    "test": "tsx --test tests/*.test.ts",
-    "security:check": "node scripts/security-check.mjs"
+    "test": "tsx --test tests/*.test.ts tests/**/*.test.ts",
+    "test:migrations": "python tests/verify_migrations.py",
+    "security:check": "node scripts/security-check.mjs",
+    "package:extension:sign": "node scripts/sign-extension.mjs",
+    "generate:extension-key": "node scripts/generate-extension-key.mjs"
   },
   "dependencies": {
     "@tursodatabase/serverless": "1.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.3"
+    "react-router": "8.5.3",
+    "fflate": "0.8.4"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.72.1",
