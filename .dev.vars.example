@@ -1,0 +1,8 @@
+# Local Worker bindings. Use a test database and non-production credentials.
+DB_URL=libsql://your-development-database.turso.io
+DB_AUTH_TOKEN=
+SESSION_SECRET=
+RATE_LIMIT_SECRET=
+INSTALLATION_KEY=
+APP_ENV=development
+PRODUCT_ID=nexaos
