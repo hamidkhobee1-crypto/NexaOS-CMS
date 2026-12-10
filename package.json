@@ -4,7 +4,7 @@
   "private": true,
   "description": "NexaOS — independent modular website operating system by Dr.Hamid",
   "license": "UNLICENSED",
-  "engines": { "node": ">=22.12.0" },
+  "engines": { "node": ">=22.22.0" },
   "scripts": {
     "dev": "react-router dev",
     "typegen": "react-router typegen",
