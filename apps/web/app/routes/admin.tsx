@@ -1,8 +1,7 @@
 import { Form, Link, Outlet } from "react-router";
 import { getRuntimeEnv } from "../../../../packages/core/src/env";
-import { readCookie } from "../../../../packages/security/src/http";
+import { readCookie, CSRF_COOKIE } from "../../../../packages/security/src/http";
 import { requireUser } from "../../../../packages/security/src/auth";
-import { CSRF_COOKIE } from "../../../../packages/security/src/http";
 import { PRODUCT_IDENTITY } from "../../../../packages/core/src/identity";
 
 export async function loader({ request, context }: { request: Request; context: unknown }) {
@@ -16,6 +15,7 @@ export async function loader({ request, context }: { request: Request; context: 
 
 export default function AdminLayout({ loaderData }: { loaderData: Awaited<ReturnType<typeof loader>> }) {
   const { session, csrfToken } = loaderData;
+  const canManageSecurity = session.role === "owner" || session.role === "administrator";
   return (
     <div className="admin-shell">
       <aside className="sidebar">
@@ -31,7 +31,8 @@ export default function AdminLayout({ loaderData }: { loaderData: Awaited<Return
           <Link to="/admin/orders">سفارش‌ها</Link>
           <Link to="/admin/themes">قالب‌های سایت</Link>
           <Link to="/admin/settings">تنظیمات سایت</Link>
-          {session.role === "owner" || session.role === "administrator" ? <Link to="/admin/audit">گزارش رویدادها</Link> : null}
+          {canManageSecurity ? <Link to="/admin/backup">پشتیبان‌گیری</Link> : null}
+          {canManageSecurity ? <Link to="/admin/audit">گزارش رویدادها</Link> : null}
         </nav>
         <div className="sidebar-bottom">
           <span className="creator">Created by {PRODUCT_IDENTITY.creator}</span>
