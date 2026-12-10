@@ -26,7 +26,7 @@
 
 ## Verification status
 
-Local artifact checks for 1.2.6: 64 Node tests passed; static security checks passed; four SQLite migration/integrity scenarios passed. GitHub Actions, TypeScript build, live Turso/R2, deployed Worker, browser and independent penetration tests remain unverified until those checks run in connected environments.
+GitHub Actions on main run 48665564035 passed: TypeScript typecheck, all 64 Node tests, static security checks, four SQLite migration/integrity scenarios and production build. Live Turso/R2, deployed Worker, browser and independent penetration tests remain unverified.
 
 ## Remaining work
 
