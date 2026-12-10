@@ -38,6 +38,12 @@ function fail(message: string): never {
   throw new Error(message);
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 function isSafePath(path: string): boolean {
   if (!path || path.length > 180 || path.startsWith("/") || path.includes("\\") || path.includes("\0") || path.includes(":")) return false;
   const parts = path.split("/");
@@ -128,7 +134,7 @@ function inspectCentralDirectory(bytes: Uint8Array): CentralEntry[] {
 }
 
 async function sha256Hex(data: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", data);
+  const digest = await crypto.subtle.digest("SHA-256", toArrayBuffer(data));
   return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
 }
 
@@ -187,8 +193,9 @@ export async function validateSignedExtensionZip(zipBytes: Uint8Array, trustedPu
   const signatureBytes = base64Bytes(signature.signatureBase64);
   if (keyBytes.byteLength !== 32 || signatureBytes.byteLength !== 64) fail("Ed25519 key or signature length is invalid.");
   try {
-    const publicKey = await crypto.subtle.importKey("raw", keyBytes, { name: "Ed25519" }, false, ["verify"]);
-    const valid = await crypto.subtle.verify({ name: "Ed25519" }, publicKey, signatureBytes, Uint8Array.from(digest.match(/.{2}/g)!.map((part) => parseInt(part, 16))));
+    const publicKey = await crypto.subtle.importKey("raw", toArrayBuffer(keyBytes), { name: "Ed25519" }, false, ["verify"]);
+    const digestBytes = Uint8Array.from(digest.match(/.{2}/g)!.map((part) => parseInt(part, 16)));
+    const valid = await crypto.subtle.verify({ name: "Ed25519" }, publicKey, toArrayBuffer(signatureBytes), toArrayBuffer(digestBytes));
     if (!valid) fail("Package signature verification failed.");
   } catch (error) {
     if (error instanceof Error && error.message.includes("signature")) throw error;
