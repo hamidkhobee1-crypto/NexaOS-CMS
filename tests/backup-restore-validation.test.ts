@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSiteBackupArchive } from "../packages/platform/src/backup/archive";
-import { validateSiteBackupArchive } from "../packages/platform/src/backup/restore-validation";
+import { createSiteBackupArchive } from "../packages/platform/src/backup/archive.ts";
+import { validateSiteBackupArchive } from "../packages/platform/src/backup/restore-validation.ts";
 
 const SITE_ID = "123e4567-e89b-42d3-a456-426614174000";
 
