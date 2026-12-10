@@ -11,7 +11,7 @@ NexaOS runs as an independent installation for each customer: one GitHub deploym
 - **Content:** pages and posts, draft/publish workflow, SEO metadata and public rendering.
 - **Page Builder:** 13 validated block types with add, edit, reorder, remove, save and authenticated preview. The editor is form-based, not a drag-and-drop canvas.
 - **Themes:** three bundled themes with per-site installation and activation.
-- **Marketplace:** first-party module catalog and signed Declarative ZIP extensions. Third-party packages contain JSON block schemas only; arbitrary executable code is never run.
+- **Marketplace:** first-party module catalog and signed Declarative ZIP extensions. Third-party packages contain JSON block schemas only; arbitrary uploaded executable code is never run.
 - **Media:** R2 storage for supported raster images and PDF/TXT/CSV files, with site-scoped ownership, content validation, SHA-256 metadata and protected delivery.
 - **Commerce:** product catalog, stock tracking, signed cart, multi-product checkout, order snapshots and manual/COD payment handling. Online gateways, automated refunds, tax and shipping calculations are not included.
 - **Audit:** administrator-only read-only event history with filters, pagination and expandable JSON details.
