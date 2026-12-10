@@ -1,7 +1,7 @@
 export function currencyFractionDigits(currency: string): number {
   if (!/^[A-Z]{3}$/.test(currency)) throw new Error("Currency must be a three-letter uppercase ISO code.");
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+    return new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
   } catch {
     throw new Error("Unsupported currency code.");
   }

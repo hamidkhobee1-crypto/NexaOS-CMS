@@ -3,6 +3,7 @@ import { createDatabase, queryRows } from "../../../../packages/database/src/cli
 import { getRuntimeEnv } from "../../../../packages/core/src/env";
 import { requireUser } from "../../../../packages/security/src/auth";
 import { requireMinimumRole } from "../../../../packages/security/src/authorization";
+import { formatAuditDetails } from "../../../../packages/platform/src/audit/details";
 
 interface AuditRow extends Record<string, unknown> {
   id: string;
@@ -109,7 +110,9 @@ export default function AdminAudit({ loaderData }: { loaderData: Awaited<ReturnT
               <thead><tr><th>رویداد</th><th>عامل</th><th>موضوع</th><th>زمان</th></tr></thead>
               <tbody>{events.map((event) => (
                 <tr key={event.id}>
-                  <td><code dir="ltr">{event.action}</code><small>{event.id.slice(0, 8)}</small></td>
+                  <td><code dir="ltr">{event.action}</code><small>{event.id.slice(0, 8)}</small>
+                    <details className="audit-details"><summary>مشاهده جزئیات</summary><pre dir="ltr">{formatAuditDetails(event.details_json)}</pre></details>
+                  </td>
                   <td>{event.actor_name || "کاربر حذف‌شده"}<small>{event.actor_email || "—"}</small></td>
                   <td>{event.target_type}<small>{event.target_id || "—"}</small></td>
                   <td><time dateTime={new Date(event.created_at).toISOString()}>{formatTimestamp(event.created_at)}</time></td>

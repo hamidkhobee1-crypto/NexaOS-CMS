@@ -1,4 +1,4 @@
-import { queryOne, type DatabaseClient } from "../../database/src/client";
+import { queryOne, type DatabaseClient } from "../../../database/src/client";
 export async function isExtensionActive(db: DatabaseClient, siteId: string, extensionId: string): Promise<boolean> {
   const row = await queryOne<{ status: string }>(db, "SELECT status FROM installed_extensions WHERE site_id = ? AND extension_id = ? LIMIT 1", [siteId, extensionId]);
   return row?.status === "active";

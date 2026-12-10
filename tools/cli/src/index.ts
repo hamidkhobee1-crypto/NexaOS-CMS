@@ -11,7 +11,7 @@ const args = process.argv.slice(2);
 const command = args[0] ?? "help";
 
 function printHelp(): void {
-  process.stdout.write(`NexaOS CLI 1.2.1\n\nCommands:\n  init                 Create a local .env file with generated secrets\n  doctor               Check local prerequisites and configuration\n  generate-install-key Generate a new one-time installation key\n  deploy               Migrate database, provision R2, set Worker secrets and deploy\n  lock-installer       Remove the one-time installation secret after setup\n  help                 Show this help\n`);
+  process.stdout.write(`NexaOS CLI 1.2.6\n\nCommands:\n  init                 Create a local .env file with generated secrets\n  doctor               Check local prerequisites and configuration\n  generate-install-key Generate a new one-time installation key\n  deploy               Migrate database, provision R2, set Worker secrets and deploy\n  lock-installer       Remove the one-time installation secret after setup\n  help                 Show this help\n`);
 }
 
 function run(program: string, commandArgs: string[], input?: string): void {
@@ -65,8 +65,10 @@ async function init(): Promise<void> {
 async function doctor(): Promise<void> {
   await loadEnvFile();
   const problems: string[] = [];
-  const nodeMajor = Number(process.versions.node.split(".")[0]);
-  if (!Number.isFinite(nodeMajor) || nodeMajor < 22) problems.push("Node.js 22.12 or newer is required.");
+  const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
+  if (!Number.isFinite(nodeMajor) || !Number.isFinite(nodeMinor) || nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 22)) {
+    problems.push("Node.js 22.22.0 or newer is required.");
+  }
   for (const key of ["TURSO_DATABASE_URL", "TURSO_MIGRATION_AUTH_TOKEN", "TURSO_RUNTIME_AUTH_TOKEN", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "SESSION_SECRET", "RATE_LIMIT_SECRET"]) {
     if (!process.env[key]?.trim()) problems.push(`Missing ${key}.`);
   }

@@ -1,3 +1,5 @@
+import { createContext, RouterContextProvider } from "react-router";
+
 export interface R2BucketBinding {
   put(key: string, value: ArrayBuffer | Uint8Array, options?: {
     httpMetadata?: { contentType?: string; cacheControl?: string };
@@ -35,7 +37,12 @@ export interface AppLoadContext {
   };
 }
 
+export const cloudflareRuntimeContext = createContext<AppLoadContext["cloudflare"]>();
+
 export function getRuntimeEnv(context: unknown): RuntimeEnv {
+  if (context instanceof RouterContextProvider) {
+    return context.get(cloudflareRuntimeContext).env;
+  }
   const candidate = context as Partial<AppLoadContext>;
   const env = candidate.cloudflare?.env;
   if (!env) throw new Error("Cloudflare runtime environment is unavailable.");

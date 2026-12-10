@@ -1,5 +1,5 @@
-import { createRequestHandler } from "react-router";
-import type { RuntimeEnv } from "../packages/core/src/env";
+import { createRequestHandler, RouterContextProvider } from "react-router";
+import { cloudflareRuntimeContext, type RuntimeEnv } from "../packages/core/src/env";
 import { applySecurityHeaders } from "../packages/security/src/headers";
 
 interface WorkerBindings extends RuntimeEnv {
@@ -16,7 +16,9 @@ const handleRequest = createRequestHandler(() => import("virtual:react-router/se
 export default {
   async fetch(request: Request, env: WorkerBindings, ctx: WorkerExecutionContext): Promise<Response> {
     try {
-      const response = await handleRequest(request, { cloudflare: { env, ctx } });
+      const loadContext = new RouterContextProvider();
+      loadContext.set(cloudflareRuntimeContext, { env, ctx });
+      const response = await handleRequest(request, loadContext);
       const secured = applySecurityHeaders(response);
       if (new URL(request.url).protocol === "https:") {
         secured.headers.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");

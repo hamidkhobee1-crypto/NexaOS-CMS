@@ -9,6 +9,7 @@ export default [
     index("routes/admin-home.tsx"),
     route("content", "routes/admin-content.tsx"),
     route("settings", "routes/admin-settings.tsx"),
+    route("backup", "routes/admin-backup.tsx"),
     route("themes", "routes/admin-themes.tsx"),
     route("builder", "routes/admin-builder.tsx"),
     route("builder/:contentId", "routes/admin-builder-edit.tsx"),
