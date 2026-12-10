@@ -1,5 +1,4 @@
 import { access, readFile, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 
 const packageDirectory = new URL("../node_modules/@react-router/dev/", import.meta.url);
 const packageJsonUrl = new URL("package.json", packageDirectory);
