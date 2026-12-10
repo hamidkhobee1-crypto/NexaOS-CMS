@@ -51,7 +51,8 @@ export function validatePageDocument(value: unknown, extensionSchemas: Extension
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new Error("بلوک صفحه معتبر نیست.");
     const row = candidate as Record<string, unknown>;
     const id = typeof row.id === "string" ? row.id : "";
-    const type = typeof row.type === "string" ? row.type as PageBlockType : "";
+    if (typeof row.type !== "string" || row.type.length === 0) throw new Error("نوع بلوک صفحه معتبر نیست.");
+    const type = row.type as PageBlockType;
     if (!/^[0-9a-f-]{36}$/i.test(id) || seen.has(id)) throw new Error("شناسه بلوک تکراری یا نامعتبر است.");
     seen.add(id);
     if (!row.props || typeof row.props !== "object" || Array.isArray(row.props)) throw new Error("تنظیمات بلوک معتبر نیست.");
