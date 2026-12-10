@@ -8,7 +8,9 @@
 - Validates media metadata, site-scoped R2 object keys, object counts, per-object and aggregate sizes, archive paths and SHA-256 digests.
 - Added an administrator-only upload and non-mutating restore preview.
 - Registered the backup route and added it to the administrator navigation.
-- Aligned Node.js runtime requirements with React Router 8 and updated React Router packages to 8.5.4 after CI exposed a missing module-sync entry in the previous package version.
+- Aligned Node.js runtime requirements with React Router 8 and pinned React Router 8.5.4.
+- Declared isbot explicitly so React Router type generation does not trigger an implicit dependency installation.
+- Added a guarded postinstall check for the React Router module-sync entry used by the published package.
 
 ## 1.2.4–1.2.5 — Site backup
 
