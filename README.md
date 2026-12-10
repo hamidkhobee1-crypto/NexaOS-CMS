@@ -63,9 +63,9 @@ Use .env.example and .dev.vars.example as configuration references. Secrets belo
 
 ## Verification
 
-Run npm run typecheck, npm test, npm run security:check, npm run build and python tests/verify_migrations.py.
+GitHub Actions on the merged main branch completed successfully (run 48665564035): TypeScript type generation/check, 64 Node tests, static security checks, four SQLite migration/integrity scenarios and React Router/Vite production build all passed.
 
-The local artifact test run for 1.2.6 recorded 64 Node tests passing, static security checks passing and four SQLite migration/integrity scenarios passing. These are local artifact checks. GitHub Actions must run against the repository branch before these changes are treated as CI-verified. TypeScript build, live Turso/R2, deployed Worker, browser and independent penetration tests remain release gates.
+These checks verify source compilation and local migration simulations. Live Turso connectivity, R2 upload/download, deployed Worker and custom-domain routing, browser end-to-end, accessibility/load testing and an independent penetration test remain unverified.
 
 ## Important boundaries
 
