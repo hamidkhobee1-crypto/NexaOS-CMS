@@ -86,8 +86,8 @@ test("provider capability lookup fails closed for unavailable algorithms", () =>
 
 function publicJwk(algorithm: string): Uint8Array {
   const publicKeyLength = algorithm === "ML-DSA-65" ? 1952 : 2592;
-  const binary = "\\0".repeat(publicKeyLength);
-  const pub = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  const binary = "\0".repeat(publicKeyLength);
+  const pub = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   return new TextEncoder().encode(JSON.stringify({ kty: "AKP", alg: algorithm, pub }));
 }
 
@@ -133,7 +133,7 @@ test("Cloudflare ML-DSA provider rejects private or mismatched JWKs", async () =
     /public JWK type, algorithm, or key material/,
   );
   await assert.rejects(
-    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-87"), new Uint8Array([1]), new Uint8Array([2])),
+    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-87"), new Uint8Array([1]), signatureBytes("ML-DSA-65")),
     /public JWK type, algorithm, or key material/,
   );
 });
