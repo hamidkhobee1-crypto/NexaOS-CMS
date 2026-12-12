@@ -109,7 +109,7 @@ test("Cloudflare ML-DSA provider imports a public JWK and delegates verification
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
   assert.equal(provider.sign, undefined);
-  assert.equal(await provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1, 2, 3]), new Uint8Array([9, 8])), true);
+  assert.equal(await provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1, 2, 3]), new Uint8Array([9, 8])), true);
   assert.equal(importedAlgorithm, "ML-DSA-65");
   assert.equal(verifiedAlgorithm, "ML-DSA-65");
 });
@@ -122,11 +122,11 @@ test("Cloudflare ML-DSA provider rejects private or mismatched JWKs", async () =
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
   const privateJwk = new TextEncoder().encode(JSON.stringify({ kty: "AKP", crv: "ML-DSA-65", d: "private" }));
   await assert.rejects(
-    provider.verify?.("ML-DSA-65", privateJwk, new Uint8Array([1]), new Uint8Array([2])),
+    provider.verify!("ML-DSA-65", privateJwk, new Uint8Array([1]), new Uint8Array([2])),
     /public JWK type/,
   );
   await assert.rejects(
-    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-87"), new Uint8Array([1]), new Uint8Array([2])),
+    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-87"), new Uint8Array([1]), new Uint8Array([2])),
     /public JWK type/,
   );
 });
@@ -138,7 +138,7 @@ test("Cloudflare ML-DSA provider reports unsupported runtime import clearly", as
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
   await assert.rejects(
-    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])),
+    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])),
     /check runtime support and compatibility flags/,
   );
 });
@@ -149,7 +149,7 @@ test("Cloudflare ML-DSA provider preserves a false verification result", async (
     async verify() { return false; },
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
-  assert.equal(await provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])), false);
+  assert.equal(await provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])), false);
 });
 
 test("Cloudflare ML-DSA provider rejects oversized inputs before Web Crypto calls", async () => {
@@ -160,11 +160,11 @@ test("Cloudflare ML-DSA provider rejects oversized inputs before Web Crypto call
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
   await assert.rejects(
-    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array(1024 * 1024 + 1), new Uint8Array([1])),
+    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array(1024 * 1024 + 1), new Uint8Array([1])),
     /message exceeds/,
   );
   await assert.rejects(
-    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array(16 * 1024 + 1)),
+    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array(16 * 1024 + 1)),
     /signature size/,
   );
   assert.equal(imported, false);
