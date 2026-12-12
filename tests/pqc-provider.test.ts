@@ -145,9 +145,10 @@ test("Cloudflare ML-DSA provider rejects missing or mismatched AKP public parame
     async verify() { return false; },
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
+  const validPub = JSON.parse(new TextDecoder().decode(publicJwk("ML-DSA-65"))).pub as string;
   const invalidJwks = [
-    { kty: "AKP", pub: "public-material" },
-    { kty: "AKP", alg: "ML-DSA-87", pub: "public-material" },
+    { kty: "AKP", pub: validPub },
+    { kty: "AKP", alg: "ML-DSA-87", pub: validPub },
     { kty: "AKP", alg: "ML-DSA-65" },
   ];
   for (const jwk of invalidJwks) {
@@ -192,7 +193,7 @@ test("Cloudflare ML-DSA provider rejects oversized inputs before Web Crypto call
   );
   await assert.rejects(
     provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array(16 * 1024 + 1)),
-    /signature size/,
+    /invalid length for the selected algorithm/,
   );
   assert.equal(imported, false);
 });
