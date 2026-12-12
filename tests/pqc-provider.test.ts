@@ -166,7 +166,7 @@ test("Cloudflare ML-DSA provider reports unsupported runtime import clearly", as
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
   await assert.rejects(
-    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])),
+    provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), signatureBytes("ML-DSA-65")),
     /check runtime support and compatibility flags/,
   );
 });
@@ -177,7 +177,7 @@ test("Cloudflare ML-DSA provider preserves a false verification result", async (
     async verify() { return false; },
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
-  assert.equal(await provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])), false);
+  assert.equal(await provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), signatureBytes("ML-DSA-65")), false);
 });
 
 test("Cloudflare ML-DSA provider rejects oversized inputs before Web Crypto calls", async () => {
