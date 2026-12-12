@@ -153,7 +153,7 @@ test("Cloudflare ML-DSA provider rejects missing or mismatched AKP public parame
   ];
   for (const jwk of invalidJwks) {
     await assert.rejects(
-      provider.verify!("ML-DSA-65", new TextEncoder().encode(JSON.stringify(jwk)), new Uint8Array([1]), new Uint8Array([2])),
+      provider.verify!("ML-DSA-65", new TextEncoder().encode(JSON.stringify(jwk)), new Uint8Array([1]), signatureBytes("ML-DSA-65")),
       /public JWK type, algorithm, or key material/,
     );
   }
