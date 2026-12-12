@@ -44,9 +44,15 @@ function parsePublicJwk(bytes: Uint8Array, algorithm: PqcAlgorithm): JsonWebKey 
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("ML-DSA public key JWK is invalid.");
   }
-  const jwk = value as JsonWebKey & { crv?: string; kty?: string; d?: string };
-  if (jwk.kty !== "AKP" || jwk.crv !== algorithm || typeof jwk.d === "string") {
-    throw new Error("ML-DSA public JWK type, curve, or key material is invalid.");
+  const jwk = value as JsonWebKey & { alg?: string; kty?: string; pub?: string; priv?: string };
+  if (
+    jwk.kty !== "AKP" ||
+    jwk.alg !== algorithm ||
+    typeof jwk.pub !== "string" ||
+    jwk.pub.length === 0 ||
+    Object.prototype.hasOwnProperty.call(jwk, "priv")
+  ) {
+    throw new Error("ML-DSA public JWK type, algorithm, or key material is invalid.");
   }
   return jwk;
 }
