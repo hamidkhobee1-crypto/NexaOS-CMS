@@ -1,0 +1,96 @@
+import type { PqcAlgorithm, PqcProvider } from "./pqc";
+
+/**
+ * The narrow Web Crypto surface needed by this adapter. Cloudflare Workers
+ * exposes ML-DSA through its opt-in modern-algorithms compatibility flag.
+ */
+export interface CloudflareModernSubtleCrypto {
+  importKey(
+    format: "jwk",
+    keyData: JsonWebKey,
+    algorithm: AlgorithmIdentifier,
+    extractable: boolean,
+    keyUsages: KeyUsage[],
+  ): Promise<CryptoKey>;
+  verify(
+    algorithm: AlgorithmIdentifier,
+    key: CryptoKey,
+    signature: BufferSource,
+    data: BufferSource,
+  ): Promise<boolean>;
+}
+
+const ML_DSA_ALGORITHMS = ["ML-DSA-65", "ML-DSA-87"] as const;
+const MAX_PUBLIC_JWK_BYTES = 16 * 1024;
+const MAX_MESSAGE_BYTES = 1024 * 1024;
+const MAX_SIGNATURE_BYTES = 16 * 1024;
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
+function parsePublicJwk(bytes: Uint8Array, algorithm: PqcAlgorithm): JsonWebKey {
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_PUBLIC_JWK_BYTES) {
+    throw new Error("ML-DSA public key size is outside the permitted range.");
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw new Error("ML-DSA public key must be a valid UTF-8 JWK.");
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("ML-DSA public key JWK is invalid.");
+  }
+  const jwk = value as JsonWebKey & { crv?: string; kty?: string; d?: string };
+  if (jwk.kty !== "AKP" || jwk.crv !== algorithm || typeof jwk.d === "string") {
+    throw new Error("ML-DSA public JWK type, curve, or key material is invalid.");
+  }
+  return jwk;
+}
+
+/**
+ * Creates a verification-only provider. It never accepts or stores private
+ * key material and intentionally does not claim ML-DSA signing capability.
+ *
+ * Pass the Workers runtime crypto.subtle object. Registration succeeds only
+ * when this provider is explicitly installed by the application.
+ */
+export function createCloudflareMlDsaVerifyProvider(
+  subtle: CloudflareModernSubtleCrypto,
+): PqcProvider {
+  return {
+    id: "cloudflare.workers.webcrypto.mldsa",
+    algorithms: ML_DSA_ALGORITHMS,
+    async verify(algorithm, publicKey, message, signature) {
+      if (!(ML_DSA_ALGORITHMS as readonly string[]).includes(algorithm)) {
+        throw new Error("Cloudflare ML-DSA provider does not support this algorithm.");
+      }
+      if (message.byteLength > MAX_MESSAGE_BYTES) {
+        throw new Error("ML-DSA message exceeds the permitted size.");
+      }
+      if (signature.byteLength === 0 || signature.byteLength > MAX_SIGNATURE_BYTES) {
+        throw new Error("ML-DSA signature size is outside the permitted range.");
+      }
+      const jwk = parsePublicJwk(publicKey, algorithm);
+      let key: CryptoKey;
+      try {
+        key = await subtle.importKey("jwk", jwk, algorithm, false, ["verify"]);
+      } catch {
+        throw new Error("Workers Web Crypto cannot import this ML-DSA public key; check runtime support and compatibility flags.");
+      }
+      try {
+        return await subtle.verify(
+          algorithm,
+          key,
+          toArrayBuffer(signature),
+          toArrayBuffer(message),
+        );
+      } catch {
+        throw new Error("Workers Web Crypto ML-DSA verification failed.");
+      }
+    },
+  };
+}
