@@ -4,6 +4,10 @@ import {
   PqcProviderRegistry,
   type PqcProvider,
 } from "../packages/security/src/pqc.ts";
+import {
+  createCloudflareMlDsaVerifyProvider,
+  type CloudflareModernSubtleCrypto,
+} from "../packages/security/src/pqc-cloudflare.ts";
 
 function mockProvider(overrides: Partial<PqcProvider> = {}): PqcProvider {
   return {
@@ -35,6 +39,33 @@ test("registers provider and exposes only its declared algorithms and operations
   ]);
 });
 
+test("supports verification-only providers without overstating signing capability", () => {
+  const registry = new PqcProviderRegistry();
+  registry.register(mockProvider({
+    algorithms: ["ML-DSA-65"],
+    encapsulate: undefined,
+    decapsulate: undefined,
+    sign: undefined,
+  }));
+  assert.equal(registry.hasProviderFor("ML-DSA-65", "verify"), true);
+  assert.equal(registry.hasProviderFor("ML-DSA-65", "sign"), false);
+  assert.throws(() => registry.getProviderFor("ML-DSA-65", "sign"), /No registered provider supports sign/);
+  assert.deepEqual(registry.listCapabilities(), [
+    { algorithm: "ML-DSA-65", providerId: "test.provider", operations: ["verify"] },
+  ]);
+});
+
+test("rejects providers with no operation for a declared algorithm", () => {
+  const registry = new PqcProviderRegistry();
+  assert.throws(() => registry.register(mockProvider({
+    algorithms: ["ML-DSA-65"],
+    encapsulate: undefined,
+    decapsulate: undefined,
+    sign: undefined,
+    verify: undefined,
+  })), /no supported operation/);
+});
+
 test("rejects duplicate provider identifiers", () => {
   const registry = new PqcProviderRegistry();
   registry.register(mockProvider());
@@ -47,20 +78,67 @@ test("rejects invalid provider identifiers and unknown algorithms", () => {
   assert.throws(() => registry.register(mockProvider({ algorithms: ["RSA-2048" as never] })), /unknown or duplicate/);
 });
 
-test("rejects providers that omit required KEM or signature operations", () => {
-  const registry = new PqcProviderRegistry();
-  assert.throws(
-    () => registry.register(mockProvider({ encapsulate: undefined })),
-    /missing KEM operations/,
-  );
-  assert.throws(
-    () => registry.register(mockProvider({ verify: undefined })),
-    /missing signature operations/,
-  );
-});
-
 test("provider capability lookup fails closed for unavailable algorithms", () => {
   const registry = new PqcProviderRegistry();
   registry.register(mockProvider({ algorithms: ["ML-KEM-768"] }));
   assert.throws(() => registry.getProviderFor("ML-DSA-65"), /No registered provider/);
+});
+
+function publicJwk(algorithm: string): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify({ kty: "AKP", crv: algorithm, x: "public-material" }));
+}
+
+test("Cloudflare ML-DSA provider imports a public JWK and delegates verification", async () => {
+  let importedAlgorithm = "";
+  let verifiedAlgorithm = "";
+  const subtle: CloudflareModernSubtleCrypto = {
+    async importKey(format, jwk, algorithm, extractable, usages) {
+      assert.equal(format, "jwk");
+      assert.equal(jwk.kty, "AKP");
+      assert.equal(extractable, false);
+      assert.deepEqual(usages, ["verify"]);
+      importedAlgorithm = String(algorithm);
+      return { type: "public" } as CryptoKey;
+    },
+    async verify(algorithm, _key, signature, data) {
+      verifiedAlgorithm = String(algorithm);
+      assert.deepEqual(Array.from(new Uint8Array(signature as ArrayBuffer)), [9, 8]);
+      assert.deepEqual(Array.from(new Uint8Array(data as ArrayBuffer)), [1, 2, 3]);
+      return true;
+    },
+  };
+  const provider = createCloudflareMlDsaVerifyProvider(subtle);
+  assert.equal(provider.sign, undefined);
+  assert.equal(await provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1, 2, 3]), new Uint8Array([9, 8])), true);
+  assert.equal(importedAlgorithm, "ML-DSA-65");
+  assert.equal(verifiedAlgorithm, "ML-DSA-65");
+});
+
+test("Cloudflare ML-DSA provider rejects private or mismatched JWKs", async () => {
+  const subtle: CloudflareModernSubtleCrypto = {
+    async importKey() { throw new Error("must not import invalid key"); },
+    async verify() { return false; },
+  };
+  const provider = createCloudflareMlDsaVerifyProvider(subtle);
+  const privateJwk = new TextEncoder().encode(JSON.stringify({ kty: "AKP", crv: "ML-DSA-65", d: "private" }));
+  await assert.rejects(
+    provider.verify?.("ML-DSA-65", privateJwk, new Uint8Array([1]), new Uint8Array([2])),
+    /public JWK type/,
+  );
+  await assert.rejects(
+    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-87"), new Uint8Array([1]), new Uint8Array([2])),
+    /public JWK type/,
+  );
+});
+
+test("Cloudflare ML-DSA provider reports unsupported runtime import clearly", async () => {
+  const subtle: CloudflareModernSubtleCrypto = {
+    async importKey() { throw new Error("NotSupportedError"); },
+    async verify() { return false; },
+  };
+  const provider = createCloudflareMlDsaVerifyProvider(subtle);
+  await assert.rejects(
+    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])),
+    /check runtime support and compatibility flags/,
+  );
 });
