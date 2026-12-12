@@ -29,7 +29,8 @@ export interface PqcEncapsulation {
 
 /**
  * Implementations own all private key material. A key handle is an opaque
- * provider-side reference, never private key bytes.
+ * provider-side reference, never private key bytes. Providers may expose a
+ * subset of operations; capabilities are reported per algorithm and operation.
  */
 export interface PqcProvider {
   readonly id: string;
@@ -58,6 +59,19 @@ function isPqcAlgorithm(value: string): value is PqcAlgorithm {
   return (PQC_ALGORITHMS as readonly string[]).includes(value);
 }
 
+function operationsFor(provider: PqcProvider, algorithm: PqcAlgorithm): PqcOperation[] {
+  if (KEM_ALGORITHMS.has(algorithm)) {
+    return [
+      ...(provider.encapsulate ? ["encapsulate" as const] : []),
+      ...(provider.decapsulate ? ["decapsulate" as const] : []),
+    ];
+  }
+  return [
+    ...(provider.sign ? ["sign" as const] : []),
+    ...(provider.verify ? ["verify" as const] : []),
+  ];
+}
+
 function validateProvider(provider: PqcProvider): void {
   if (!/^[a-z][a-z0-9.-]{2,63}$/.test(provider.id)) {
     throw new Error("PQC provider identifier is invalid.");
@@ -71,13 +85,8 @@ function validateProvider(provider: PqcProvider): void {
       throw new Error("PQC provider declares an unknown or duplicate algorithm.");
     }
     unique.add(candidate);
-    if (KEM_ALGORITHMS.has(candidate) &&
-      (!provider.encapsulate || !provider.decapsulate)) {
-      throw new Error(`Provider is missing KEM operations for ${candidate}.`);
-    }
-    if (SIGNATURE_ALGORITHMS.has(candidate) &&
-      (!provider.sign || !provider.verify)) {
-      throw new Error(`Provider is missing signature operations for ${candidate}.`);
+    if (operationsFor(provider, candidate).length === 0) {
+      throw new Error(`Provider declares no supported operation for ${candidate}.`);
     }
   }
 }
@@ -99,27 +108,36 @@ export class PqcProviderRegistry {
     return provider;
   }
 
-  getProviderFor(algorithm: PqcAlgorithm): PqcProvider {
+  getProviderFor(algorithm: PqcAlgorithm, operation?: PqcOperation): PqcProvider {
     for (const provider of this.#providers.values()) {
-      if (provider.algorithms.includes(algorithm)) return provider;
+      if (provider.algorithms.includes(algorithm) &&
+        (!operation || operationsFor(provider, algorithm).includes(operation))) {
+        return provider;
+      }
     }
-    throw new Error(`No registered provider supports ${algorithm}.`);
+    throw new Error(operation
+      ? `No registered provider supports ${operation} for ${algorithm}.`
+      : `No registered provider supports ${algorithm}.`);
   }
 
   listCapabilities(): PqcCapability[] {
     const capabilities: PqcCapability[] = [];
     for (const provider of this.#providers.values()) {
       for (const algorithm of provider.algorithms) {
-        const operations: PqcOperation[] = KEM_ALGORITHMS.has(algorithm)
-          ? ["encapsulate", "decapsulate"]
-          : ["sign", "verify"];
-        capabilities.push({ algorithm, providerId: provider.id, operations });
+        capabilities.push({
+          algorithm,
+          providerId: provider.id,
+          operations: operationsFor(provider, algorithm),
+        });
       }
     }
     return capabilities;
   }
 
-  hasProviderFor(algorithm: PqcAlgorithm): boolean {
-    return [...this.#providers.values()].some((provider) => provider.algorithms.includes(algorithm));
+  hasProviderFor(algorithm: PqcAlgorithm, operation?: PqcOperation): boolean {
+    return [...this.#providers.values()].some((provider) =>
+      provider.algorithms.includes(algorithm) &&
+      (!operation || operationsFor(provider, algorithm).includes(operation))
+    );
   }
 }
