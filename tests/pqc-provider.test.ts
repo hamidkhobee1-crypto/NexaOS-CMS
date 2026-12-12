@@ -142,3 +142,30 @@ test("Cloudflare ML-DSA provider reports unsupported runtime import clearly", as
     /check runtime support and compatibility flags/,
   );
 });
+
+test("Cloudflare ML-DSA provider preserves a false verification result", async () => {
+  const subtle: CloudflareModernSubtleCrypto = {
+    async importKey() { return { type: "public" } as CryptoKey; },
+    async verify() { return false; },
+  };
+  const provider = createCloudflareMlDsaVerifyProvider(subtle);
+  assert.equal(await provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array([2])), false);
+});
+
+test("Cloudflare ML-DSA provider rejects oversized inputs before Web Crypto calls", async () => {
+  let imported = false;
+  const subtle: CloudflareModernSubtleCrypto = {
+    async importKey() { imported = true; return { type: "public" } as CryptoKey; },
+    async verify() { return true; },
+  };
+  const provider = createCloudflareMlDsaVerifyProvider(subtle);
+  await assert.rejects(
+    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array(1024 * 1024 + 1), new Uint8Array([1])),
+    /message exceeds/,
+  );
+  await assert.rejects(
+    provider.verify?.("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1]), new Uint8Array(16 * 1024 + 1)),
+    /signature size/,
+  );
+  assert.equal(imported, false);
+});
