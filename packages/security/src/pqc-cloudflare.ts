@@ -23,7 +23,10 @@ export interface CloudflareModernSubtleCrypto {
 const ML_DSA_ALGORITHMS = ["ML-DSA-65", "ML-DSA-87"] as const;
 const MAX_PUBLIC_JWK_BYTES = 16 * 1024;
 const MAX_MESSAGE_BYTES = 1024 * 1024;
-const MAX_SIGNATURE_BYTES = 16 * 1024;
+const ML_DSA_SIZES: Readonly<Record<"ML-DSA-65" | "ML-DSA-87", { publicKey: number; signature: number }>> = {
+  "ML-DSA-65": { publicKey: 1952, signature: 3309 },
+  "ML-DSA-87": { publicKey: 2592, signature: 4627 },
+};
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength);
@@ -49,10 +52,22 @@ function parsePublicJwk(bytes: Uint8Array, algorithm: PqcAlgorithm): JsonWebKey 
     jwk.kty !== "AKP" ||
     jwk.alg !== algorithm ||
     typeof jwk.pub !== "string" ||
-    jwk.pub.length === 0 ||
     Object.prototype.hasOwnProperty.call(jwk, "priv")
   ) {
     throw new Error("ML-DSA public JWK type, algorithm, or key material is invalid.");
+  }
+  if (!/^[A-Za-z0-9_-]+$/.test(jwk.pub) || jwk.pub.length % 4 === 1) {
+    throw new Error("ML-DSA public key must use valid base64url encoding.");
+  }
+  let publicKeyLength: number;
+  try {
+    const base64 = jwk.pub.replace(/-/g, "+").replace(/_/g, "/");
+    publicKeyLength = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")).length;
+  } catch {
+    throw new Error("ML-DSA public key must use valid base64url encoding.");
+  }
+  if (publicKeyLength !== ML_DSA_SIZES[algorithm as keyof typeof ML_DSA_SIZES]?.publicKey) {
+    throw new Error("ML-DSA public key has an invalid length for the selected algorithm.");
   }
   return jwk;
 }
@@ -77,8 +92,9 @@ export function createCloudflareMlDsaVerifyProvider(
       if (message.byteLength > MAX_MESSAGE_BYTES) {
         throw new Error("ML-DSA message exceeds the permitted size.");
       }
-      if (signature.byteLength === 0 || signature.byteLength > MAX_SIGNATURE_BYTES) {
-        throw new Error("ML-DSA signature size is outside the permitted range.");
+      const expectedSignatureLength = ML_DSA_SIZES[algorithm as keyof typeof ML_DSA_SIZES]?.signature;
+      if (signature.byteLength !== expectedSignatureLength) {
+        throw new Error("ML-DSA signature has an invalid length for the selected algorithm.");
       }
       const jwk = parsePublicJwk(publicKey, algorithm);
       let key: CryptoKey;
