@@ -85,7 +85,7 @@ test("provider capability lookup fails closed for unavailable algorithms", () =>
 });
 
 function publicJwk(algorithm: string): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify({ kty: "AKP", crv: algorithm, x: "public-material" }));
+  return new TextEncoder().encode(JSON.stringify({ kty: "AKP", alg: algorithm, pub: "public-material" }));
 }
 
 test("Cloudflare ML-DSA provider imports a public JWK and delegates verification", async () => {
@@ -120,15 +120,35 @@ test("Cloudflare ML-DSA provider rejects private or mismatched JWKs", async () =
     async verify() { return false; },
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
-  const privateJwk = new TextEncoder().encode(JSON.stringify({ kty: "AKP", crv: "ML-DSA-65", d: "private" }));
+  const privateJwk = new TextEncoder().encode(JSON.stringify({ kty: "AKP", alg: "ML-DSA-65", pub: "public-material", priv: "" }));
   await assert.rejects(
     provider.verify!("ML-DSA-65", privateJwk, new Uint8Array([1]), new Uint8Array([2])),
-    /public JWK type/,
+    /public JWK type, algorithm, or key material/,
   );
   await assert.rejects(
     provider.verify!("ML-DSA-65", publicJwk("ML-DSA-87"), new Uint8Array([1]), new Uint8Array([2])),
-    /public JWK type/,
+    /public JWK type, algorithm, or key material/,
   );
+});
+
+
+test("Cloudflare ML-DSA provider rejects missing or mismatched AKP public parameters", async () => {
+  const subtle: CloudflareModernSubtleCrypto = {
+    async importKey() { throw new Error("must not import invalid key"); },
+    async verify() { return false; },
+  };
+  const provider = createCloudflareMlDsaVerifyProvider(subtle);
+  const invalidJwks = [
+    { kty: "AKP", pub: "public-material" },
+    { kty: "AKP", alg: "ML-DSA-87", pub: "public-material" },
+    { kty: "AKP", alg: "ML-DSA-65" },
+  ];
+  for (const jwk of invalidJwks) {
+    await assert.rejects(
+      provider.verify!("ML-DSA-65", new TextEncoder().encode(JSON.stringify(jwk)), new Uint8Array([1]), new Uint8Array([2])),
+      /public JWK type, algorithm, or key material/,
+    );
+  }
 });
 
 test("Cloudflare ML-DSA provider reports unsupported runtime import clearly", async () => {
