@@ -1,7 +1,7 @@
 # NexaOS PQC Platform — Cryptographic Inventory
 
 **Document status:** Phase 0 source review  
-**Reviewed baseline:** `main` at `18c4bdf1f022f9f2b3d727d6d bfb4135268c73a`  
+**Reviewed baseline:** `main` at `18c4bdf1f022f9f2b3d727d6dbfb4135268c73a`  
 **Product attribution:** Dr.Hamid
 
 ## Scope and method
