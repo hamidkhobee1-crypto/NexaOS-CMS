@@ -85,7 +85,14 @@ test("provider capability lookup fails closed for unavailable algorithms", () =>
 });
 
 function publicJwk(algorithm: string): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify({ kty: "AKP", alg: algorithm, pub: "public-material" }));
+  const publicKeyLength = algorithm === "ML-DSA-65" ? 1952 : 2592;
+  const binary = "\\0".repeat(publicKeyLength);
+  const pub = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return new TextEncoder().encode(JSON.stringify({ kty: "AKP", alg: algorithm, pub }));
+}
+
+function signatureBytes(algorithm: string): Uint8Array {
+  return new Uint8Array(algorithm === "ML-DSA-65" ? 3309 : 4627);
 }
 
 test("Cloudflare ML-DSA provider imports a public JWK and delegates verification", async () => {
@@ -102,14 +109,14 @@ test("Cloudflare ML-DSA provider imports a public JWK and delegates verification
     },
     async verify(algorithm, _key, signature, data) {
       verifiedAlgorithm = String(algorithm);
-      assert.deepEqual(Array.from(new Uint8Array(signature as ArrayBuffer)), [9, 8]);
+      assert.equal(new Uint8Array(signature as ArrayBuffer).byteLength, 3309);
       assert.deepEqual(Array.from(new Uint8Array(data as ArrayBuffer)), [1, 2, 3]);
       return true;
     },
   };
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
   assert.equal(provider.sign, undefined);
-  assert.equal(await provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1, 2, 3]), new Uint8Array([9, 8])), true);
+  assert.equal(await provider.verify!("ML-DSA-65", publicJwk("ML-DSA-65"), new Uint8Array([1, 2, 3]), signatureBytes("ML-DSA-65")), true);
   assert.equal(importedAlgorithm, "ML-DSA-65");
   assert.equal(verifiedAlgorithm, "ML-DSA-65");
 });
@@ -122,7 +129,7 @@ test("Cloudflare ML-DSA provider rejects private or mismatched JWKs", async () =
   const provider = createCloudflareMlDsaVerifyProvider(subtle);
   const privateJwk = new TextEncoder().encode(JSON.stringify({ kty: "AKP", alg: "ML-DSA-65", pub: "public-material", priv: "" }));
   await assert.rejects(
-    provider.verify!("ML-DSA-65", privateJwk, new Uint8Array([1]), new Uint8Array([2])),
+    provider.verify!("ML-DSA-65", privateJwk, new Uint8Array([1]), signatureBytes("ML-DSA-65")),
     /public JWK type, algorithm, or key material/,
   );
   await assert.rejects(
