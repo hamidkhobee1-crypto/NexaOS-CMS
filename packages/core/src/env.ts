@@ -22,6 +22,8 @@ export interface RuntimeEnv {
   INSTALLATION_KEY?: string;
   APP_ENV?: string;
   PRODUCT_ID?: string;
+  /** Local development only (.dev.vars): serves the FreeKit hub with static demo data, no database. Never set in production. */
+  FREEKIT_DEMO?: string;
   MEDIA_BUCKET?: R2BucketBinding;
   EXTENSION_TRUSTED_PUBLIC_KEY?: string;
   EXTENSION_TRUSTED_KEY_ID?: string;

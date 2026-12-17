@@ -1,7 +1,7 @@
 // Client-only mount point for the first-party tools module.
 // Loads a tool implementation lazily and records one anonymous usage event.
 import { useEffect, useState, type ComponentType } from "react";
-import type { ToolProps } from "./kit.client";
+import type { ToolLocale, ToolProps } from "./kit.client";
 
 type ToolComponent = ComponentType<ToolProps>;
 

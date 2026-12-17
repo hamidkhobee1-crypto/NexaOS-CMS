@@ -29,6 +29,7 @@ export async function action({ request, context }: { request: Request; context: 
     if (!/^[a-z0-9-]{2,64}$/.test(toolId) || !isToolSlug(toolId)) return json(400, { error: "invalid_tool" });
 
     const env = getRuntimeEnv(context);
+    if (env.FREEKIT_DEMO === "1") return json(200, { ok: true, demo: true });
     const db = await createDatabase(env);
     try {
       const host = new URL(request.url).hostname.toLowerCase();

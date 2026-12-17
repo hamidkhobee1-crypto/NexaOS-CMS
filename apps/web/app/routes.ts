@@ -2,6 +2,8 @@ import { index, route } from "@react-router/dev/routes";
 
 export default [
   index("routes/home.tsx"),
+  // Local-dev only: absorbs stale Next.js HMR polls from an old preview tab (404 in production).
+  route("_next/hmr", "routes/dev-next-hmr-shim.ts"),
   route("setup", "routes/setup.tsx"),
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.ts"),
@@ -26,6 +28,11 @@ export default [
   route("api/tools/usage", "routes/api-tools-usage.ts"),
   route("tools", "routes/tools.tsx"),
   route("tools/:slug", "routes/tools-slug.tsx"),
+  route("categories/:key", "routes/category.tsx"),
+  route("guides", "routes/guides.tsx"),
+  route("guides/:slug", "routes/guides-slug.tsx"),
+  route("about", "routes/about.tsx"),
+  route("contact", "routes/contact.tsx"),
   route("shop", "routes/shop.tsx"),
   route("shop/:slug", "routes/shop-product.tsx"),
   route("cart", "routes/cart.tsx"),
