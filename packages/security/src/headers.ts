@@ -34,8 +34,25 @@ export function isToolPagePath(pathname: string | undefined): boolean {
   return pathname === "/tools" || pathname.startsWith("/tools/");
 }
 
+// FreeKit public hub pages (home, tools, categories, guides, about, contact) ship
+// interactive client UI — instant search, theme and language switching. They share
+// the same CSP variant as the first-party tool pages. Every CMS route (admin,
+// login, setup, shop, public pages, APIs) keeps the default zero-JavaScript policy.
+export function isFreeKitInteractivePath(pathname: string | undefined): boolean {
+  if (!pathname) return false;
+  if (isToolPagePath(pathname)) return true;
+  if (pathname === "/") return true;
+  return (
+    pathname === "/about" ||
+    pathname === "/contact" ||
+    pathname === "/guides" ||
+    pathname.startsWith("/guides/") ||
+    pathname.startsWith("/categories/")
+  );
+}
+
 export function selectContentSecurityPolicy(pathname: string | undefined): string {
-  return isToolPagePath(pathname) ? TOOL_PAGE_HEADERS : BASE_SECURITY_HEADERS;
+  return isFreeKitInteractivePath(pathname) ? TOOL_PAGE_HEADERS : BASE_SECURITY_HEADERS;
 }
 
 export function applySecurityHeaders(response: Response, pathname?: string): Response {

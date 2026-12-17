@@ -1,68 +1,69 @@
-// Public tool page for the nexa.tools first-party module.
-import { Link, useParams } from "react-router";
+// Tool detail — hero, live tool island (lazy ToolMount), how-to steps, FAQ, related tools.
 import { useEffect, useState, type ComponentType } from "react";
+import { Link } from "react-router";
 import { createDatabase } from "../../../../packages/database/src/client";
 import { getRuntimeEnv } from "../../../../packages/core/src/env";
-import { resolveActiveTheme } from "../../../../packages/platform/src/themes/resolve";
 import { resolveSiteByHost } from "../../../../packages/core/src/site-resolution";
-import { categoryLabel, findTool } from "../../../../packages/tools/src/registry";
-import { loadSiteToolState } from "../../../../packages/tools/src/site-tools";
+import { findTool } from "../../../../packages/tools/src/registry";
+import { enabledTools, loadSiteToolState, toolUsageSnapshot, todayUtc } from "../../../../packages/tools/src/site-tools";
+import { FreeKitShell } from "../freekit/components/Shell";
+import { useFreeKit } from "../freekit/context";
+import { toolItemsForState } from "../freekit/catalog";
+import { TOOL_HELP } from "../freekit/tool-help";
+import { DEMO_SITE } from "../freekit/demo";
+import { pushRecentTool, isFavorite, toggleFavorite } from "../freekit/storage";
+import { loaderLocale, staticToolItems, tFor, FREEKIT_BRAND } from "../freekit/server";
+import { ToolCard } from "../freekit/components/Cards";
+import { IconChevronRight, IconShield, IconBook, IconStar, IconStarFilled } from "../freekit/Icons";
 import type { ToolLocale, ToolProps } from "../tools-modules/kit.client";
+import type { ToolItem } from "../freekit/types";
 
 function notFound(): never {
   throw new Response("Not found", { status: 404 });
 }
 
+function relatedItems(all: ToolItem[], slug: string, category: string): ToolItem[] {
+  return all.filter((tool) => tool.category === category && tool.slug !== slug).slice(0, 4);
+}
+
 export async function loader({ request, context, params }: { request: Request; context: unknown; params: { slug?: string } }) {
+  const tool = findTool(params.slug ?? "");
+  if (!tool) notFound();
+  const locale = loaderLocale(request);
+  const dict = tFor(locale);
+  const helpLocale = locale === "fa" ? "fa" : "en";
+  const fkMeta = { title: `${tool.name[helpLocale]} | ${FREEKIT_BRAND}`, description: tool.description[helpLocale] };
+
   const env = getRuntimeEnv(context);
+  if (env.FREEKIT_DEMO === "1") {
+    const all = staticToolItems();
+    const current = all.find((item) => item.slug === tool.slug);
+    if (!current) notFound();
+    return { brand: DEMO_SITE.name, locale, fkMeta, tool: current, all, related: relatedItems(all, current.slug, current.category) };
+  }
   const db = await createDatabase(env);
   try {
-    const tool = findTool(params.slug ?? "");
-    if (!tool) notFound();
-    const host = new URL(request.url).hostname.toLowerCase();
-    const site = await resolveSiteByHost(db, host);
+    const site = await resolveSiteByHost(db, new URL(request.url).hostname.toLowerCase());
     if (!site) notFound();
     const state = await loadSiteToolState(db, site.id);
     if (!state.active || state.disabled.has(tool.slug)) notFound();
-    const theme = await resolveActiveTheme(db, site.id);
-    const locale: ToolLocale = site.default_locale === "en-US" ? "en-US" : "fa-IR";
-    return {
-      siteName: site.name,
-      theme,
-      locale,
-      tool: {
-        slug: tool.slug,
-        glyph: tool.glyph,
-        category: tool.category,
-        name: locale === "en-US" ? tool.name.en : tool.name.fa,
-        description: locale === "en-US" ? tool.description.en : tool.description.fa,
-      },
-    };
+    const usage = await toolUsageSnapshot(db, site.id, todayUtc());
+    const all = toolItemsForState(enabledTools(state), usage);
+    const current = all.find((item) => item.slug === tool.slug);
+    if (!current) notFound();
+    return { brand: site.name || FREEKIT_BRAND, locale, fkMeta, tool: current, all, related: relatedItems(all, current.slug, current.category) };
   } finally { db.close(); }
 }
 
 export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
-  if (!data) return [{ title: "NexaOS" }];
-  const fa = data.locale !== "en-US";
   return [
-    { title: `${data.tool.name} | ${data.siteName}` },
-    { name: "description", content: data.tool.description },
-    ...(fa ? [] : [{ name: "description", content: data.tool.description }]),
+    { title: data?.fkMeta.title ?? "FreeKit" },
+    { name: "description", content: data?.fkMeta.description ?? "Free online tool." },
   ];
 }
 
-const T = {
-  fa: {
-    loading: "در حال بارگذاری ابزار…", noscript: "برای استفاده از این ابزار باید جاوااسکریپت فعال باشد؛ فایل‌ها هرگز آپلود نمی‌شوند.",
-    privacy: "پردازش کامل درون مرورگر", back: "همه ابزارها", manage: "مدیریت",
-  },
-  en: {
-    loading: "Loading tool…", noscript: "This tool requires JavaScript; files are never uploaded.",
-    privacy: "100% in-browser processing", back: "All tools", manage: "Admin",
-  },
-} as const;
-
-function ToolIsland({ slug, locale, loadingLabel }: { slug: string; locale: ToolLocale; loadingLabel: string }) {
+function ToolIsland({ slug, locale }: { slug: string; locale: ToolLocale }) {
+  const { t } = useFreeKit();
   const [Mount, setMount] = useState<ComponentType<{ slug: string; locale: ToolLocale }> | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -76,40 +77,118 @@ function ToolIsland({ slug, locale, loadingLabel }: { slug: string; locale: Tool
     return () => { alive = false; };
   }, []);
 
-  if (failed) return null;
-  if (!Mount) return <p className="muted tool-loading">{loadingLabel}</p>;
+  useEffect(() => {
+    pushRecentTool(slug);
+  }, [slug]);
+
+  if (failed) return <div className="notice notice-error">{t.toolPage.notFound}</div>;
+  if (!Mount) return <div className="fk-skeleton fk-skeleton-block" aria-hidden="true" />;
   return <Mount slug={slug} locale={locale} />;
 }
 
-export default function ToolPage({ loaderData }: { loaderData: Awaited<ReturnType<typeof loader>> }) {
-  const S = loaderData.locale === "en-US" ? T.en : T.fa;
-  const dir = loaderData.locale === "en-US" ? "ltr" : "rtl";
-  const params = useParams();
-  void params;
+function Faq({ items }: { items: Array<{ q: string; a: string }> }) {
+  const [open, setOpen] = useState(0);
   return (
-    <main className="public-shell page-shell tools-shell" data-theme={loaderData.theme} dir={dir}>
-      <header className="topbar container">
-        <Link className="brand" to="/"><span className="brand-mark">N</span><span>{loaderData.siteName}</span></Link>
-        <nav className="public-nav">
-          <Link to="/tools">{S.back}</Link>
-          <Link to="/login" className="button button-quiet">{S.manage}</Link>
-        </nav>
-      </header>
-      <article className="container tools-article">
-        <div className="page-heading">
-          <div>
-            <span className="eyebrow">{categoryLabel(loaderData.tool.category, loaderData.locale)}</span>
-            <h1><span className="tool-glyph tool-glyph-lg" aria-hidden="true">{loaderData.tool.glyph}</span> {loaderData.tool.name}</h1>
-            <p className="muted">{loaderData.tool.description}</p>
-          </div>
-          <span className="tool-privacy-pill">◈ {S.privacy}</span>
+    <div className="fk-faq">
+      {items.map((item, index) => (
+        <div className="fk-faq-item" key={item.q}>
+          <button type="button" className="fk-faq-q" aria-expanded={open === index} onClick={() => setOpen(open === index ? -1 : index)}>
+            {item.q}
+            <IconChevronRight size={15} className="fk-rot-90" aria-hidden="true" data-open={open === index ? "true" : undefined} />
+          </button>
+          {open === index ? <div className="fk-faq-a">{item.a}</div> : null}
         </div>
-        <section className="panel tool-workbench">
-          <ToolIsland slug={loaderData.tool.slug} locale={loaderData.locale} loadingLabel={S.loading} />
+      ))}
+    </div>
+  );
+}
+
+function FavoriteButton({ slug }: { slug: string }) {
+  const { t, toast } = useFreeKit();
+  const [fav, setFav] = useState(false);
+  useEffect(() => { setFav(isFavorite(slug)); }, [slug]);
+  return (
+    <button type="button" className="fk-btn fk-btn-quiet fk-btn-sm" data-on={fav ? "true" : undefined}
+      onClick={() => {
+        const next = toggleFavorite(slug);
+        setFav(next);
+        toast(next ? t.toast.favoriteOn : t.toast.favoriteOff);
+      }} aria-pressed={fav}>
+      {fav ? <IconStarFilled size={14} /> : <IconStar size={14} />} {fav ? t.toolPage.favoriteRemove : t.toolPage.favoriteAdd}
+    </button>
+  );
+}
+
+export default function ToolPage({ loaderData }: { loaderData: Awaited<ReturnType<typeof loader>> }) {
+  return (
+    <FreeKitShell brand={loaderData.brand} tools={loaderData.all}>
+      <ToolPageContent loaderData={loaderData} />
+    </FreeKitShell>
+  );
+}
+
+function ToolPageContent({ loaderData }: { loaderData: Awaited<ReturnType<typeof loader>> }) {
+  const { t, locale } = useFreeKit();
+  const help = TOOL_HELP[loaderData.tool.slug];
+  const helpLang: "en" | "fa" = locale === "fa" ? "fa" : "en";
+  const steps = help?.steps[helpLang] ?? [];
+  const faq = help?.faq[helpLang] ?? [];
+  const toolLocale: ToolLocale = locale === "fa" ? "fa-IR" : "en-US";
+
+  return (
+    <div className="fk-container">
+        <nav className="fk-crumb" aria-label="Breadcrumb">
+          <Link to="/">{t.common.home}</Link>
+          <IconChevronRight size={12} className="fk-flip" aria-hidden="true" />
+          <Link to="/tools">{t.toolPage.back}</Link>
+          <IconChevronRight size={12} className="fk-flip" aria-hidden="true" />
+          <span>{loaderData.tool.name[locale]}</span>
+        </nav>
+
+        <section className={`fk-tool-hero fk-cat-${loaderData.tool.category}`}>
+          <div className="fk-tool-hero-copy">
+            <span className="fk-eyebrow fk-eyebrow-gold">{t.categories.items[loaderData.tool.category as keyof typeof t.categories.items]?.name}</span>
+            <h1><span className="fk-tool-glyph" aria-hidden="true">{loaderData.tool.glyph}</span> {loaderData.tool.name[locale]}</h1>
+            <p className="fk-lead">{loaderData.tool.desc[locale]}</p>
+          </div>
+          <div className="fk-tool-hero-side">
+            <span className="fk-privacy-pill"><IconShield size={14} /> {t.toolPage.privacy}</span>
+            <FavoriteButton slug={loaderData.tool.slug} />
+          </div>
         </section>
-        <noscript><div className="notice notice-error">{S.noscript}</div></noscript>
-      </article>
-      <footer className="container site-footer"><span>NexaOS Tools · Created by Dr.Hamid</span></footer>
-    </main>
+
+        <section className="panel fk-tool-workbench" aria-label={loaderData.tool.name[locale]}>
+          <ToolIsland slug={loaderData.tool.slug} locale={toolLocale} />
+          <noscript><div className="notice notice-error">{t.toolPage.privacy}</div></noscript>
+        </section>
+
+        {steps.length > 0 ? (
+          <section className="fk-section" aria-label={t.toolPage.howTo}>
+            <div className="fk-tool-help-grid">
+              <div className="fk-panel">
+                <h2 className="fk-tight-title"><IconBook size={17} className="fk-inline-ico" /> {t.toolPage.howTo}</h2>
+                <ol className="fk-steps">
+                  {steps.map((step) => <li key={step}>{step}</li>)}
+                </ol>
+              </div>
+              {faq.length > 0 ? (
+                <div className="fk-panel">
+                  <h2 className="fk-tight-title">{t.toolPage.faq}</h2>
+                  <Faq items={faq} />
+                </div>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {loaderData.related.length > 0 ? (
+          <section className="fk-section" aria-label={t.toolPage.related}>
+            <h2 className="fk-section-title-mark">{t.toolPage.related}</h2>
+            <div className="fk-tools-grid fk-tools-grid-mt">
+              {loaderData.related.map((tool) => <ToolCard key={tool.slug} tool={tool} />)}
+            </div>
+          </section>
+        ) : null}
+      </div>
   );
 }
