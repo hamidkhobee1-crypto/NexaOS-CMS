@@ -170,6 +170,36 @@ These checks verify source compilation and local migration simulations. Live Tur
 
 ---
 
+## قالب رابط FreeKit (ویژهٔ این شاخه)
+
+شاخهٔ `feature/freekit-ui` یک قالب بصری حرفه‌ای برای بخش عمومی سایت اضافه می‌کند — «FreeKit، مرجع ابزارهای آنلاین رایگان» — بدون تغییر هیچ قابلیت CMS:
+
+- **هویت بصری:** سبز زمردی تیره + طلایی، پوسته روشن/تیره با کوکی و بدون فلش، فونت‌های Self-hosted (Vazirmatn و Inter با مجوز OFL)، بدون وابستگی جدید npm.
+- **۴ زبان:** انگلیسی (پیش‌فرض)، فارسی، عربی و اسپانیایی؛ جهت RTL/LTR خودکار از سطح `<html>` تا فاصله‌ها و آیکون‌های جهت‌دار.
+- **صفحات:** خانه (بنر هیرو + جستجوی لحظه‌ای + دسته‌بندی‌ها + محبوب‌ترین ابزارها بر اساس شمارنده واقعی + نوار اعتماد + CTA)، همه ابزارها (فیلتر، مرتب‌سازی، علاقه‌مندی، Load More)، صفحه هر ابزار (ابزار زنده + راهنمای گام‌به‌گام + پرسش‌های متداول + ابزارهای مرتبط)، دسته‌بندی‌ها، راهنماها، درباره و تماس.
+- **تعاملات:** جستجوی سریع Ctrl+K، کشوی موبایل، سایدبار جمع‌شونده، Toast، مودال تنظیمات (پوسته/زبان/پاک‌کردن داده محلی)، ابزارهای اخیر و علاقه‌مندی فقط در localStorage.
+- **CMS دست‌نخورده:** پنل مدیریت، ورود، فروشگاه، صفحه‌ساز، رسانه و افزونه‌ها دقیقاً مثل قبل و بدون جاوااسکریپت اجرا می‌شوند؛ Hydration فقط روی صفحات عمومی FreeKit فعال است و CSP همان خط پایه سخت‌گیرانه را حفظ می‌کند.
+- **حالت دموی محلی:** با `FREEKIT_DEMO=1` در `apps/web/.dev.vars` رابط بدون دیتابیس و با داده رجیستری اجرا می‌شود؛ در استقرار واقعی این متغیر وجود ندارد.
+
+اجرای محلی: `npm install` و سپس `npm run dev` (پورت ۳۰۰۰). تست‌ها: `npm test`. ساخت تولید: `npm run build`.
+
+---
+
+## FreeKit UI theme (this branch)
+
+The `feature/freekit-ui` branch adds a premium public-facing theme — "FreeKit, Free Online Tools Hub" — without changing any CMS capability:
+
+- **Visual identity:** dark emerald + gold, light/dark themes via cookie (no flash), self-hosted OFL fonts (Vazirmatn + Inter), zero new npm dependencies.
+- **4 languages:** English (default), Persian, Arabic and Spanish; automatic RTL/LTR from `<html>` down to spacing and directional icons.
+- **Pages:** home (hero + instant search + categories + most-popular tools from real usage counters + trust bar + CTA), All Tools (filters, sorting, favorites, load more), tool detail (live tool island + step-by-step guide + FAQ + related tools), categories, guides, about and contact.
+- **Interactions:** Ctrl+K quick search, mobile drawer, collapsible sidebar, toasts, a settings modal (theme/language/clear local data), recent tools and favorites in localStorage only.
+- **Untouched CMS:** admin, login, shop, page builder, media and extensions run exactly as before and stay zero-JavaScript; hydration is enabled only on public FreeKit pages while keeping the strict CSP baseline.
+- **Local demo mode:** with `FREEKIT_DEMO=1` in `apps/web/.dev.vars` the UI runs against static registry data without a database; the variable never exists in production deployments.
+
+Local run: `npm install` then `npm run dev` (port 3000). Tests: `npm test`. Production build: `npm run build`.
+
+---
+
 ## Project links
 
 - [GitHub repository](https://github.com/hamidkhobee1-crypto/NexaOS-CMS)
