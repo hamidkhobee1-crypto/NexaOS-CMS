@@ -14,21 +14,22 @@ export async function loader({ request, context }: { request: Request; context: 
     const db = await createDatabase(getRuntimeEnv(context));
     try {
       const installed = await queryOne<{ id: number }>(db, "SELECT id FROM system_installation WHERE id = 1");
-      if (!installed) return { installed: false, siteName: null, page: null, document: null, extensionSchemas: [] as ExtensionBlockSchema[], theme: "nexa-default", storeEnabled: false };
+      if (!installed) return { installed: false, siteName: null, page: null, document: null, extensionSchemas: [] as ExtensionBlockSchema[], theme: "nexa-default", storeEnabled: false, toolsEnabled: false };
       const host = new URL(request.url).hostname.toLowerCase();
       const site = await queryOne<{ id: string; name: string }>(db, `SELECT s.id, s.name FROM sites s JOIN site_domains d ON d.site_id = s.id WHERE d.hostname = ? AND d.verified_at IS NOT NULL AND s.status = 'active' LIMIT 1`, [host]);
-      if (!site) return { installed: true, siteName: null, page: null, document: null, extensionSchemas: [] as ExtensionBlockSchema[], theme: "nexa-default", storeEnabled: false };
-      const [page, theme, store] = await Promise.all([
+      if (!site) return { installed: true, siteName: null, page: null, document: null, extensionSchemas: [] as ExtensionBlockSchema[], theme: "nexa-default", storeEnabled: false, toolsEnabled: false };
+      const [page, theme, store, toolsModule] = await Promise.all([
         queryOne<HomePage>(db, `SELECT c.id, c.title, c.body, c.slug, d.document_json, seo.meta_title, seo.meta_description, seo.canonical_url, seo.robots_index FROM content_items c LEFT JOIN page_documents d ON d.site_id = c.site_id AND d.content_id = c.id LEFT JOIN site_seo seo ON seo.site_id = c.site_id AND seo.content_id = c.id WHERE c.site_id = ? AND c.type = 'page' AND c.slug = 'home' AND c.status = 'published' LIMIT 1`, [site.id]),
         resolveActiveTheme(db, site.id),
         queryOne<{ status: string }>(db, "SELECT status FROM installed_extensions WHERE site_id = ? AND extension_id = 'nexa.commerce'", [site.id]),
+        queryOne<{ status: string }>(db, "SELECT status FROM installed_extensions WHERE site_id = ? AND extension_id = 'nexa.tools'", [site.id]),
       ]);
       const schemaRows = await queryRows<SchemaRow>(db, `SELECT ie.extension_id, ef.file_path, ef.content_json FROM extension_files ef JOIN installed_extensions ie ON ie.id = ef.installed_extension_id WHERE ie.site_id = ? AND ie.status = 'active' AND ef.file_type = 'block-schema'`, [site.id]);
       const extensionSchemas = schemaRows.map((row) => parseExtensionBlockSchema(row.content_json, row.extension_id, row.file_path));
-      return { installed: true, siteName: site.name, page, document: page ? parsePageDocument(page.document_json, extensionSchemas) : null, extensionSchemas, theme, storeEnabled: store?.status === "active" };
+      return { installed: true, siteName: site.name, page, document: page ? parsePageDocument(page.document_json, extensionSchemas) : null, extensionSchemas, theme, storeEnabled: store?.status === "active", toolsEnabled: toolsModule?.status === "active" };
     } finally { db.close(); }
   } catch {
-    return { installed: false, siteName: null, page: null, document: null, extensionSchemas: [] as ExtensionBlockSchema[], theme: "nexa-default", storeEnabled: false };
+    return { installed: false, siteName: null, page: null, document: null, extensionSchemas: [] as ExtensionBlockSchema[], theme: "nexa-default", storeEnabled: false, toolsEnabled: false };
   }
 }
 export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {

@@ -92,6 +92,44 @@ connection.execute(
     ("file-1", "site-1", "site-1/files/file-1/doc.pdf", "doc.pdf", "application/pdf", 10, "b" * 64, "private", "active", "user-1", 1, 1),
 )
 
+# The tools module stores per-site toggles and anonymous daily usage counters.
+connection.execute(
+    "INSERT INTO installed_extensions(id,site_id,extension_id,version,package_type,source,status,digest,manifest_json,installed_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+    ("ext-1", "site-1", "nexa.tools", "1.2.0", "first-party", "official", "active", "builtin-1.2.0", "{}", 1, 1),
+)
+connection.execute(
+    "INSERT INTO site_tool_settings(site_id,tool_id,enabled,updated_by,updated_at) VALUES(?,?,?,?,?)",
+    ("site-1", "image-compressor", 0, "user-1", 1),
+)
+connection.execute(
+    "INSERT INTO tool_usage_daily(site_id,tool_id,day,usage_count) VALUES(?,?,?,?)",
+    ("site-1", "word-counter", "2026-01-01", 3),
+)
+connection.execute(
+    "INSERT INTO tool_usage_daily(site_id,tool_id,day,usage_count) VALUES(?,?,?,?) ON CONFLICT(site_id,tool_id,day) DO UPDATE SET usage_count = usage_count + 1",
+    ("site-1", "word-counter", "2026-01-01", 1),
+)
+assert connection.execute("SELECT usage_count FROM tool_usage_daily WHERE tool_id='word-counter'").fetchone()[0] == 4
+try:
+    connection.execute(
+        "INSERT INTO site_tool_settings(site_id,tool_id,enabled,updated_at) VALUES(?,?,?,?)",
+        ("site-other", "word-counter", 1, 1),
+    )
+except sqlite3.IntegrityError as error:
+    assert "FOREIGN KEY" in str(error)
+else:
+    raise AssertionError("Tool settings must be scoped to an existing site.")
+try:
+    connection.execute(
+        "INSERT INTO tool_usage_daily(site_id,tool_id,day,usage_count) VALUES(?,?,?,?)",
+        ("site-1", "word-counter", "not-a-date", 1),
+    )
+except sqlite3.IntegrityError as error:
+    assert "CHECK" in str(error)
+else:
+    raise AssertionError("Usage day must be a 10-character UTC date.")
+
+
 foreign_key_errors = connection.execute("PRAGMA foreign_key_check").fetchall()
 assert not foreign_key_errors, foreign_key_errors
 assert connection.execute("SELECT creator FROM system_installation WHERE id=1").fetchone()[0] == "Dr.Hamid"
@@ -103,4 +141,4 @@ except sqlite3.IntegrityError as error:
 else:
     raise AssertionError("System product identity must be immutable in the database.")
 
-print("SQLite migrations and integrity scenarios passed: 4 migrations, foreign keys, stock trigger, payment/order transitions, media, and immutable product identity.")
+print("SQLite migrations and integrity scenarios passed: 5 migrations, foreign keys, stock trigger, payment/order transitions, media, tool module counters, and immutable product identity.")

@@ -27,6 +27,7 @@ export default function AdminLayout({ loaderData }: { loaderData: Awaited<Return
           <Link to="/admin/builder">صفحه‌ساز</Link>
           <Link to="/admin/media">رسانه‌ها</Link>
           <Link to="/admin/marketplace">بازار ماژول‌ها</Link>
+          <Link to="/admin/tools">ابزارهای سایت</Link>
           <Link to="/admin/store">محصولات فروشگاه</Link>
           <Link to="/admin/orders">سفارش‌ها</Link>
           <Link to="/admin/themes">قالب‌های سایت</Link>
