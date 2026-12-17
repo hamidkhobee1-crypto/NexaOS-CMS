@@ -19,7 +19,7 @@ export default {
       const loadContext = new RouterContextProvider();
       loadContext.set(cloudflareRuntimeContext, { env, ctx });
       const response = await handleRequest(request, loadContext);
-      const secured = applySecurityHeaders(response);
+      const secured = applySecurityHeaders(response, new URL(request.url).pathname);
       if (new URL(request.url).protocol === "https:") {
         secured.headers.set("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
       }

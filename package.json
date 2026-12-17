@@ -4,7 +4,9 @@
   "private": true,
   "description": "NexaOS — independent modular website operating system by Dr.Hamid",
   "license": "UNLICENSED",
-  "engines": { "node": ">=22.22.0" },
+  "engines": {
+    "node": ">=22.22.0"
+  },
   "scripts": {
     "postinstall": "node scripts/patch-react-router-package.mjs",
     "dev": "react-router dev",
@@ -24,11 +26,12 @@
   },
   "dependencies": {
     "@tursodatabase/serverless": "1.4.1",
+    "fflate": "0.8.4",
     "isbot": "5.1.40",
+    "pdf-lib": "1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.4",
-    "fflate": "0.8.4"
+    "react-router": "8.5.4"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.72.1",

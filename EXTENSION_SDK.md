@@ -15,6 +15,7 @@ Arbitrary executable extensions are not supported. A ZIP package cannot add Java
 - `nexa.media-library`
 - `nexa.commerce`
 - `nexa.seo`
+- `nexa.tools` — 19 free in-browser utilities (image, PDF, text, calculators, SEO/color) with per-site tool toggles; see TOOLS_MODULES.md
 
 The catalog installs/activates the corresponding built-in feature for a site. It does not download or execute additional code.
 
