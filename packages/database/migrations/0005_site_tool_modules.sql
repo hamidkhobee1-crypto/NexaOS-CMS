@@ -14,7 +14,7 @@ CREATE TABLE site_tool_settings (
 CREATE TABLE tool_usage_daily (
   site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
   tool_id TEXT NOT NULL,
-  day TEXT NOT NULL CHECK (length(day) = 10),
+  day TEXT NOT NULL CHECK (length(day) = 10 AND day = coalesce(strftime('%Y-%m-%d', day), '')),
   usage_count INTEGER NOT NULL DEFAULT 0 CHECK (usage_count >= 0),
   PRIMARY KEY (site_id, tool_id, day)
 );
