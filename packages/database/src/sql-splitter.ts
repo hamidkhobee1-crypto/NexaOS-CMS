@@ -1,6 +1,7 @@
 /**
  * Split a SQLite migration into executable statements without breaking
- * CREATE TRIGGER bodies, quoted strings, or SQL comments.
+ * CREATE TRIGGER bodies (including CASE expressions inside them and
+ * triggers preceded by SQL comments), quoted strings, or SQL comments.
  * This intentionally supports the SQL subset used by NexaOS migrations.
  */
 export function splitSqlStatements(source: string): string[] {
@@ -10,6 +11,7 @@ export function splitSqlStatements(source: string): string[] {
   let lineComment = false;
   let blockComment = false;
   let triggerBodyDepth = 0;
+  let caseDepth = 0;
   let isTrigger = false;
 
   const flush = (): void => {
@@ -18,6 +20,7 @@ export function splitSqlStatements(source: string): string[] {
     statement = "";
     quote = null;
     triggerBodyDepth = 0;
+    caseDepth = 0;
     isTrigger = false;
   };
 
@@ -79,12 +82,23 @@ export function splitSqlStatements(source: string): string[] {
       let end = index + 1;
       while (end < source.length && /[A-Za-z0-9_]/.test(source[end])) end += 1;
       const word = source.slice(index, end);
-      if (/^\s*CREATE\s+TRIGGER\b/i.test(statement) || /^\s*CREATE\s+(TEMP|TEMPORARY)\s+TRIGGER\b/i.test(statement)) {
+      // A trigger definition may be preceded by SQL comments, so look for
+      // CREATE TRIGGER anywhere in the accumulated statement, not only at
+      // its beginning.
+      if (/\bCREATE\s+TRIGGER\b/i.test(statement) || /\bCREATE\s+(?:TEMP|TEMPORARY)\s+TRIGGER\b/i.test(statement)) {
         isTrigger = true;
       }
       if (isTrigger) {
-        if (word.toUpperCase() === "BEGIN") triggerBodyDepth += 1;
-        if (word.toUpperCase() === "END" && triggerBodyDepth > 0) triggerBodyDepth -= 1;
+        const upper = word.toUpperCase();
+        if (upper === "CASE") {
+          caseDepth += 1;
+        } else if (upper === "BEGIN") {
+          triggerBodyDepth += 1;
+        } else if (upper === "END") {
+          // END closes an inner CASE expression before it can close the body.
+          if (caseDepth > 0) caseDepth -= 1;
+          else if (triggerBodyDepth > 0) triggerBodyDepth -= 1;
+        }
       }
       statement += word;
       index = end - 1;

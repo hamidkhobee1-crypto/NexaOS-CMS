@@ -51,6 +51,12 @@ export async function runMigrations(databaseUrl: string, authToken: string, migr
 
       const statements = splitSqlStatements(source);
       if (statements.length === 0) throw new Error(`Migration is empty: ${file}`);
+      const transactionFragment = /^\s*(?:BEGIN|COMMIT|ROLLBACK|END)\b/i;
+      if (statements.some((sql) => transactionFragment.test(sql))) {
+        throw new Error(
+          `Migration contains explicit transaction control, which is invalid inside an atomic batch: ${file}`,
+        );
+      }
       const batch = [
         ...statements.map((sql) => ({ sql, args: [] as Array<string | number> })),
         {
