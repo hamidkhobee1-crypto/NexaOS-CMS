@@ -1,4 +1,6 @@
 // Tool detail — hero, live tool island (lazy ToolMount), how-to steps, FAQ, related tools.
+// Without an installed site (pre-setup / host not registered) the page serves the
+// static registry payload instead of 404, mirroring the FREEKIT_DEMO branch.
 import { useEffect, useState, type ComponentType } from "react";
 import { Link } from "react-router";
 import { createDatabase } from "../../../../packages/database/src/client";
@@ -44,7 +46,14 @@ export async function loader({ request, context, params }: { request: Request; c
   const db = await createDatabase(env);
   try {
     const site = await resolveSiteByHost(db, new URL(request.url).hostname.toLowerCase());
-    if (!site) notFound();
+    if (!site) {
+      // No site row yet (installation pending or unknown host): keep the public hub
+      // fully usable with static catalog data — a 404 here would break every card link.
+      const all = staticToolItems();
+      const current = all.find((item) => item.slug === tool.slug);
+      if (!current) notFound();
+      return { brand: FREEKIT_BRAND, locale, fkMeta, tool: current, all, related: relatedItems(all, current.slug, current.category) };
+    }
     const state = await loadSiteToolState(db, site.id);
     if (!state.active || state.disabled.has(tool.slug)) notFound();
     const usage = await toolUsageSnapshot(db, site.id, todayUtc());

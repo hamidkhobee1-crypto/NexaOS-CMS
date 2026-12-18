@@ -1,4 +1,6 @@
 // All Tools — searchable, filterable, sortable catalog of the site's enabled tools.
+// Without an installed site (pre-setup / host not registered / database hiccup) the
+// public catalog falls back to the static registry so the hub always works.
 import { useMemo, useState } from "react";
 import { createDatabase } from "../../../../packages/database/src/client";
 import { getRuntimeEnv } from "../../../../packages/core/src/env";
@@ -9,7 +11,6 @@ import { ToolsBrowser } from "../freekit/components/ToolsBrowser";
 import { DEMO_SITE, demoToolState } from "../freekit/demo";
 import { toolItemsForState } from "../freekit/catalog";
 import { loaderLocale, staticToolItems, freeKitMeta, tFor, FREEKIT_BRAND } from "../freekit/server";
-import type { ToolItem } from "../freekit/types";
 
 export async function loader({ request, context }: { request: Request; context: unknown }) {
   const locale = loaderLocale(request);
@@ -24,13 +25,13 @@ export async function loader({ request, context }: { request: Request; context: 
     const db = await createDatabase(env);
     try {
       const site = await resolveSiteByHost(db, new URL(request.url).hostname.toLowerCase());
-      if (!site) return { demo: false, brand: FREEKIT_BRAND, tools: [] as ToolItem[], fkMeta };
+      if (!site) return { demo: false, brand: FREEKIT_BRAND, tools: staticToolItems(), fkMeta };
       const state = await loadSiteToolState(db, site.id);
       const usage = state.active ? await toolUsageSnapshot(db, site.id, todayUtc()) : new Map();
       return { demo: false, brand: site.name || FREEKIT_BRAND, tools: toolItemsForState(enabledTools(state), usage), fkMeta };
     } finally { db.close(); }
   } catch {
-    return { demo: false, brand: FREEKIT_BRAND, tools: [] as ToolItem[], fkMeta };
+    return { demo: false, brand: FREEKIT_BRAND, tools: staticToolItems(), fkMeta };
   }
 }
 

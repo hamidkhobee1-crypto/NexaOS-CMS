@@ -1,4 +1,6 @@
 // Category page — intro, tools of the category, other categories.
+// Without an installed site (pre-setup / host not registered) it serves the static
+// registry slice instead of 404, mirroring the FREEKIT_DEMO branch.
 import { Link } from "react-router";
 import { createDatabase } from "../../../../packages/database/src/client";
 import { getRuntimeEnv } from "../../../../packages/core/src/env";
@@ -36,7 +38,11 @@ export async function loader({ request, context, params }: { request: Request; c
   const db = await createDatabase(env);
   try {
     const site = await resolveSiteByHost(db, new URL(request.url).hostname.toLowerCase());
-    if (!site) notFound();
+    if (!site) {
+      // No site row yet (installation pending or unknown host): keep the public hub
+      // fully usable with static catalog data — a 404 here would break category links.
+      return { key, brand: FREEKIT_BRAND, locale, fkMeta, tools: staticToolItems().filter((tool) => tool.category === key), otherCats: categoriesWithTools().filter((k) => k !== key) };
+    }
     const state = await loadSiteToolState(db, site.id);
     const usage = state.active ? await toolUsageSnapshot(db, site.id, todayUtc()) : new Map<string, { today: number; total: number }>();
     const all = toolItemsForState(enabledTools(state), usage);
