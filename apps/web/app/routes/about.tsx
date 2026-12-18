@@ -33,7 +33,7 @@ export async function loader({ request }: { request: Request }) {
   };
 }
 
-export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
+export function meta({ loaderData: data }: { loaderData?: Awaited<ReturnType<typeof loader>> }) {
   return [
     { title: data?.fkMeta.title ?? "About — FreeKit" },
     { name: "description", content: data?.fkMeta.description ?? "About FreeKit." },

@@ -24,7 +24,7 @@ export async function loader({ request, params }: { request: Request; params: { 
   };
 }
 
-export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
+export function meta({ loaderData: data }: { loaderData?: Awaited<ReturnType<typeof loader>> }) {
   return [
     { title: data?.fkMeta.title ?? "Guide — FreeKit" },
     { name: "description", content: data?.fkMeta.description ?? "FreeKit guide." },

@@ -36,7 +36,7 @@ export async function loader({ request, params, context }: { request: Request; p
     return { siteName: site.name, page, document: parsePageDocument(page.document_json, extensionSchemas), extensionSchemas, theme };
   } finally { db.close(); }
 }
-export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
+export function meta({ loaderData: data }: { loaderData?: Awaited<ReturnType<typeof loader>> }) {
   if (!data) return [{ title: "صفحه پیدا نشد | NexaOS" }];
   const page = data.page;
   const title = page.meta_title?.trim() || page.title;

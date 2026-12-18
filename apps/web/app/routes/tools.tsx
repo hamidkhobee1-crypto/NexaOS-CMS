@@ -35,7 +35,7 @@ export async function loader({ request, context }: { request: Request; context: 
   }
 }
 
-export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
+export function meta({ loaderData: data }: { loaderData?: Awaited<ReturnType<typeof loader>> }) {
   return [
     { title: data?.fkMeta.title ?? "All Tools — FreeKit" },
     { name: "description", content: data?.fkMeta.description ?? "Every FreeKit tool in one place." },

@@ -64,7 +64,7 @@ export async function loader({ request, context, params }: { request: Request; c
   } finally { db.close(); }
 }
 
-export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
+export function meta({ loaderData: data }: { loaderData?: Awaited<ReturnType<typeof loader>> }) {
   return [
     { title: data?.fkMeta.title ?? "FreeKit" },
     { name: "description", content: data?.fkMeta.description ?? "Free online tool." },

@@ -56,7 +56,7 @@ export async function loader({ request, context }: { request: Request; context: 
   }
 }
 
-export function meta({ data }: { data?: Awaited<ReturnType<typeof loader>> }) {
+export function meta({ loaderData: data }: { loaderData?: Awaited<ReturnType<typeof loader>> }) {
   if (data?.page && data?.siteName) {
     return [
       { title: `${data.page.meta_title?.trim() || data.page.title} | ${data.siteName}` },
