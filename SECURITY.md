@@ -30,7 +30,7 @@ SQL injection, XSS, CSRF, SSRF, broken access control, IDOR, session theft, cred
 
 Implemented in this foundation: parameterized queries, same-origin validation, HMAC-digested sessions, CSRF binding, password hashing, basic role checks, login attempt throttling, security response headers, site-scoped content queries, one-time installation key, and static source checks.
 
-Not yet implemented: MFA/passkeys, full recovery workflow, R2 upload pipeline, full CSP nonce integration, a comprehensive per-route authorization matrix, signed extension packages, package quarantine/ZIP parser, external WAF policy automation, centralized security monitoring, and an independent penetration test.
+Not yet implemented: MFA/passkeys, full recovery workflow, media upload pipeline hardening, full CSP nonce integration, a comprehensive per-route authorization matrix, signed extension packages, package quarantine/ZIP parser, external WAF policy automation, centralized security monitoring, and an independent penetration test.
 
 ## Reporting
 

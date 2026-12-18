@@ -42,7 +42,7 @@ Content, pages, navigation, media, SEO, forms, analytics, ecommerce, membership,
 
 ## Not implemented in this release
 
-Visual Page Builder, general extension marketplace, arbitrary ZIP module installation, theme marketplace, R2 media management, ecommerce, analytics, general multi-site UI, executable extension sandbox, complete backup/restore, vendor artifact signing, and formal external penetration testing.
+Visual Page Builder, general extension marketplace, arbitrary ZIP module installation, theme marketplace, Turso-backed media management, ecommerce, analytics, general multi-site UI, executable extension sandbox, complete backup/restore, vendor artifact signing, and formal external penetration testing.
 
 ## Non-functional requirements
 

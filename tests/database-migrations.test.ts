@@ -35,6 +35,7 @@ test("every migration splits into statements without transaction-like fragments"
     "0003_theme_system.sql",
     "0004_media_files.sql",
     "0005_site_tool_modules.sql",
+    "0006_media_object_bytes.sql",
   ];
   for (const file of files) {
     const source = await readFile(`packages/database/migrations/${file}`, "utf8");

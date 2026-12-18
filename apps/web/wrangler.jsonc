@@ -1,6 +1,10 @@
 {
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   "name": "nexaos-customer-site",
+  // Build/dev config: `react-router build` (via @cloudflare/vite-plugin) bundles
+  // workers/app.ts as the Worker entry and resolves the virtual server build.
+  // Media bytes (images + documents) are stored in Turso `media_object_bytes`
+  // (BLOB) — deliberately no R2 bucket or binding on this account.
   "main": "../../workers/app.ts",
   "compatibility_date": "2026-12-10",
   "compatibility_flags": ["nodejs_compat"],
@@ -9,9 +13,6 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
-  "r2_buckets": [
-    { "binding": "MEDIA_BUCKET", "bucket_name": "nexaos-media" }
-  ],
   "vars": {
     "APP_ENV": "production",
     "PRODUCT_ID": "nexaos"

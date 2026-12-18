@@ -5,7 +5,7 @@ NexaOS uses two separate installation stages. The browser installer provides a g
 ## Prerequisites
 
 - Customer-owned private GitHub repository.
-- Cloudflare account with Workers and R2 access.
+- Cloudflare account with Workers access.
 - Turso database with separate runtime and migration credentials.
 - Node.js 22.22.0 or newer.
 - npm and network access to the package registry.
@@ -29,11 +29,11 @@ For signed extension upload, configure EXTENSION_TRUSTED_PUBLIC_KEY and EXTENSIO
 
 ## 3. Deploy infrastructure and application
 
-Review the Worker name in apps/web/wrangler.jsonc. The local CLI runs typecheck, automated tests, static security checks, build, database migration, R2 bucket provisioning, runtime secret binding and Worker deployment.
+Review the Worker name in apps/web/wrangler.jsonc. The local CLI runs typecheck, automated tests, static security checks, build, database migration, runtime secret binding and Worker deployment.
 
 Run npm run cli -- deploy.
 
-The Cloudflare API token needs permissions for Worker deployment, Worker secrets, R2 bucket management and account access. Use a narrowly scoped token for the target account.
+The Cloudflare API token needs permissions for Worker deployment, Worker secrets and account access. Use a narrowly scoped token for the target account.
 
 The CLI does not configure custom-domain DNS ownership. Configure the hostname in Cloudflare, attach it to the Worker, and verify routing before continuing.
 
@@ -53,7 +53,7 @@ This deletes the INSTALLATION_KEY Worker secret and removes it from local .env. 
 
 ## 6. Initial administration
 
-Sign in and use the built-in Marketplace to activate Page Builder, Media Library, Commerce and SEO as needed. Use Themes to activate one of the bundled themes. Verify R2 uploads before adding production media.
+Sign in and use the built-in Marketplace to activate Page Builder, Media Library, Commerce and SEO as needed (Nexa Tools and the Media Library are activated automatically during installation). Use Themes to activate one of the bundled themes. Verify media uploads before adding production media.
 
 ## Recovery
 

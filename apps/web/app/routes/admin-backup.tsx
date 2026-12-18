@@ -7,14 +7,15 @@ import { CSRF_COOKIE, readCookie } from "../../../../packages/security/src/http"
 import { verifyCsrfHash } from "../../../../packages/security/src/session";
 import { readBoundedFormData, readBoundedUrlEncodedForm } from "../../../../packages/security/src/forms";
 import { createSiteExport } from "../../../../packages/platform/src/backup/site-export";
-import { createSiteBackupArchive } from "../../../../packages/platform/src/backup/archive";
+import { createSiteBackupArchive, type BackupObjectBucket } from "../../../../packages/platform/src/backup/archive";
+import { getMediaObject } from "../../../../packages/platform/src/media/object-store";
 import { validateSiteBackupArchive } from "../../../../packages/platform/src/backup/restore-validation";
 
 export async function loader({ request, context }: { request: Request; context: unknown }) {
   const env = getRuntimeEnv(context);
   const session = await requireUser(request, env);
   requireMinimumRole(session, "administrator");
-  return { csrfToken: readCookie(request, CSRF_COOKIE) ?? "", storageReady: Boolean(env.MEDIA_BUCKET) };
+  return { csrfToken: readCookie(request, CSRF_COOKIE) ?? "" };
 }
 
 export async function action({ request, context }: { request: Request; context: unknown }) {
@@ -41,9 +42,19 @@ export async function action({ request, context }: { request: Request; context: 
 
   const db = await createDatabase(env);
   try {
-    if (!env.MEDIA_BUCKET) return { error: "فضای ذخیره‌سازی R2 در این نصب فعال نیست؛ تهیه پشتیبان کامل ممکن نیست." };
+    // Media bytes are read straight from Turso and verified (size + SHA-256) before packaging.
+    const mediaObjectStore: BackupObjectBucket = {
+      async get(key: string) {
+        const object = await getMediaObject(db, key);
+        if (!object) return null;
+        return {
+          size: object.byteSize,
+          body: new ReadableStream<Uint8Array>({ start(controller) { controller.enqueue(object.data); controller.close(); } }),
+        };
+      },
+    };
     const backup = await createSiteExport(db, session.siteId);
-    const archive = await createSiteBackupArchive(backup, env.MEDIA_BUCKET, session.siteId);
+    const archive = await createSiteBackupArchive(backup, mediaObjectStore, session.siteId);
     const date = new Date().toISOString().slice(0, 10);
     return new Response(archive.bytes.buffer.slice(archive.bytes.byteOffset, archive.bytes.byteOffset + archive.bytes.byteLength) as ArrayBuffer, {
       status: 200,
@@ -75,16 +86,15 @@ export default function AdminBackup({ loaderData, actionData }: {
       {actionData?.preview ? <section className="panel settings-panel"><h2>نتیجه اعتبارسنجی پشتیبان</h2><p><strong>{actionData.preview.siteName}</strong> · {new Date(actionData.preview.generatedAt).toLocaleString("fa-IR")}</p><p>جداول: {Object.keys(actionData.preview.tableCounts).length} · رسانه‌ها: {actionData.preview.mediaCount} · حجم رسانه: {(actionData.preview.mediaBytes / 1024 / 1024).toFixed(2)} MB · حجم ZIP: {(actionData.preview.archiveBytes / 1024 / 1024).toFixed(2)} MB</p><p className="notice">فایل از نظر ساختار، تعلق به سایت فعال، CRC و SHA-256 بررسی شد. این مرحله فقط پیش‌نمایش است و هیچ داده‌ای را تغییر نمی‌دهد.</p><ul>{Object.entries(actionData.preview.tableCounts).map(([name, count]) => <li key={name}>{name}: {count.toLocaleString("en-US")}</li>)}</ul></section> : null}
       <section className="panel settings-panel">
         <div className="form-stack">
-          <p>فایل ZIP شامل manifest اطلاعات سایت و نسخه باینری فایل‌های رسانه از R2 است. محتوا، صفحه‌ساز، تنظیمات، قالب‌ها، افزونه‌های declarative و داده‌های فروشگاه در manifest ذخیره می‌شوند.</p>
+          <p>فایل ZIP شامل manifest اطلاعات سایت و نسخه باینری فایل‌های رسانه از پایگاه داده Turso است. محتوا، صفحه‌ساز، تنظیمات، قالب‌ها، افزونه‌های declarative و داده‌های فروشگاه در manifest ذخیره می‌شوند.</p>
           <p className="muted">حجم کل رسانه حداکثر ۳۲ مگابایت و تعداد فایل‌ها حداکثر ۵۰۰ مورد است. هر فایل پیش از بسته‌بندی از نظر اندازه و SHA-256 بررسی می‌شود. نشست‌ها، هش رمز عبور و هویت سراسری حذف می‌شوند. این نسخه هنوز عملیات Restore ندارد. خروجی سفارش‌ها حاوی اطلاعات شخصی مشتریان است؛ آن را محرمانه نگه دارید.</p>
           <Form method="post">
             <input type="hidden" name="_csrf" value={loaderData.csrfToken}/>
-            <button type="submit" className="button button-primary" disabled={!loaderData.storageReady}>ایجاد و دریافت پشتیبان ZIP</button>
+            <button type="submit" className="button button-primary">ایجاد و دریافت پشتیبان ZIP</button>
           </Form>
-          {!loaderData.storageReady ? <p className="notice notice-error">R2 با نام MEDIA_BUCKET متصل نیست؛ پشتیبان کامل در دسترس نیست.</p> : null}
           <hr/>
           <h2>اعتبارسنجی فایل پشتیبان برای بازیابی</h2>
-          <p className="muted">فایل ZIP فقط بررسی و پیش‌نمایش می‌شود؛ هیچ تغییری در پایگاه داده یا R2 انجام نمی‌شود. فایل باید متعلق به همین سایت باشد.</p>
+          <p className="muted">فایل ZIP فقط بررسی و پیش‌نمایش می‌شود؛ هیچ تغییری در پایگاه داده انجام نمی‌شود. فایل باید متعلق به همین سایت باشد.</p>
           <Form method="post" encType="multipart/form-data" className="form-stack">
             <input type="hidden" name="_csrf" value={loaderData.csrfToken}/>
             <label>فایل پشتیبان ZIP<input type="file" name="backupFile" accept=".zip,application/zip" required/></label>

@@ -12,7 +12,7 @@ function exportFixture() {
     generatedAt: "2026-12-10T20:00:00.000Z",
     site: { id: SITE_ID, name: "Test Site" },
     tables: { content_items: [], media_assets: [], media_files: [] },
-    exclusions: ["Media object bytes in R2 are not included."],
+    exclusions: ["Media object bytes are not included in the metadata-only export."],
   };
 }
 

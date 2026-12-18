@@ -2,7 +2,7 @@
 
 ## Health checks
 
-`GET /api/health` verifies Worker configuration and database readiness without returning credentials or raw internal error details. Configure Cloudflare Worker observability and monitor failures, CPU time, request volume and R2 operations.
+`GET /api/health` verifies Worker configuration and database readiness without returning credentials or raw internal error details. Configure Cloudflare Worker observability and monitor failures, CPU time, request volume and Turso storage.
 
 ## Deployment
 
@@ -18,7 +18,7 @@ Migration files are ordered and immutable once applied. The migration runner che
 
 ## Media storage
 
-R2 bucket must remain private. Worker binding name is `MEDIA_BUCKET`. Verify upload and private download behavior after deployment. Back up R2 objects and Turso metadata together; restoring only one side can leave orphaned objects or missing content.
+Media bytes live in the Turso table `media_object_bytes` and are written/deleted in the same atomic batch as the metadata rows, so metadata and bytes can never diverge. Verify upload and private download behavior after deployment. Back up the whole Turso database (metadata and bytes together).
 
 ## Commerce operations
 
@@ -32,11 +32,11 @@ R2 bucket must remain private. Worker binding name is `MEDIA_BUCKET`. Verify upl
 
 ## Backup and recovery
 
-A complete automated backup scheduler is not included. Operators must create Turso exports and R2 object backups using a customer-controlled process, encrypt them, store them outside the deployment account and test restore. A backup is verified only after an isolated restore and content/object integrity check.
+A complete automated backup scheduler is not included. Operators must create Turso exports (metadata and media bytes) using a customer-controlled process, encrypt them, store them outside the deployment account and test restore. A backup is verified only after an isolated restore and content integrity check.
 
 ## Capacity
 
-Benchmark the PBKDF2 600,000-iteration cost against the selected Cloudflare Worker CPU allowance. Do not weaken the work factor to fit a quota. Monitor request/day, CPU time, memory, Turso rows read/written, database storage and R2 storage/operations.
+Benchmark the PBKDF2 600,000-iteration cost against the selected Cloudflare Worker CPU allowance. Do not weaken the work factor to fit a quota. Monitor request/day, CPU time, memory, Turso rows read/written and database storage.
 
 ## Known operational gaps in 1.2.0
 

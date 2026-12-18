@@ -1,19 +1,5 @@
 import { createContext, RouterContextProvider } from "react-router";
 
-export interface R2BucketBinding {
-  put(key: string, value: ArrayBuffer | Uint8Array, options?: {
-    httpMetadata?: { contentType?: string; cacheControl?: string };
-    customMetadata?: Record<string, string>;
-  }): Promise<unknown>;
-  get(key: string): Promise<{
-    body: ReadableStream<Uint8Array>;
-    size: number;
-    httpMetadata?: { contentType?: string; cacheControl?: string };
-    etag?: string;
-  } | null>;
-  delete(key: string): Promise<void>;
-}
-
 export interface RuntimeEnv {
   DB_URL: string;
   DB_AUTH_TOKEN: string;
@@ -24,7 +10,6 @@ export interface RuntimeEnv {
   PRODUCT_ID?: string;
   /** Local development only (.dev.vars): serves the FreeKit hub with static demo data, no database. Never set in production. */
   FREEKIT_DEMO?: string;
-  MEDIA_BUCKET?: R2BucketBinding;
   EXTENSION_TRUSTED_PUBLIC_KEY?: string;
   EXTENSION_TRUSTED_KEY_ID?: string;
 }

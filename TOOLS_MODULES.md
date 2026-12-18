@@ -1,6 +1,6 @@
 # NexaOS Tools Module (nexa.tools) 1.2.0
 
-The first-party **Nexa Tools** module ships 19 free online utilities compiled into the official Worker release. Every tool runs **100% inside the visitor's browser** — files are never uploaded to the Worker, R2 or any third party. The only server interaction is an anonymous, site-scoped usage counter.
+The first-party **Nexa Tools** module ships 19 free online utilities compiled into the official Worker release. Every tool runs **100% inside the visitor's browser** — files are never uploaded to the Worker or any third party. The only server interaction is an anonymous, site-scoped usage counter.
 
 ## Activation
 

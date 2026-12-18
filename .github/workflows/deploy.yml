@@ -54,16 +54,6 @@ jobs:
         env:
           TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
           TURSO_MIGRATION_AUTH_TOKEN: ${{ secrets.TURSO_MIGRATION_AUTH_TOKEN }}
-      - name: Ensure R2 media bucket exists
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -euo pipefail
-          buckets="$(npx wrangler r2 bucket list)"
-          if ! grep -Fq "nexaos-media" <<< "$buckets"; then
-            npx wrangler r2 bucket create nexaos-media
-          fi
       - name: Bind runtime secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -74,15 +64,15 @@ jobs:
           RATE_LIMIT_SECRET: ${{ secrets.RATE_LIMIT_SECRET }}
           INSTALLATION_KEY: ${{ secrets.INSTALLATION_KEY }}
         run: |
-          printf '%s' "$TURSO_DATABASE_URL" | npx wrangler secret put DB_URL --config apps/web/wrangler.jsonc
-          printf '%s' "$TURSO_RUNTIME_AUTH_TOKEN" | npx wrangler secret put DB_AUTH_TOKEN --config apps/web/wrangler.jsonc
-          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/web/wrangler.jsonc
-          printf '%s' "$RATE_LIMIT_SECRET" | npx wrangler secret put RATE_LIMIT_SECRET --config apps/web/wrangler.jsonc
+          printf '%s' "$TURSO_DATABASE_URL" | npx wrangler secret put DB_URL --config apps/web/wrangler.deploy.jsonc
+          printf '%s' "$TURSO_RUNTIME_AUTH_TOKEN" | npx wrangler secret put DB_AUTH_TOKEN --config apps/web/wrangler.deploy.jsonc
+          printf '%s' "$SESSION_SECRET" | npx wrangler secret put SESSION_SECRET --config apps/web/wrangler.deploy.jsonc
+          printf '%s' "$RATE_LIMIT_SECRET" | npx wrangler secret put RATE_LIMIT_SECRET --config apps/web/wrangler.deploy.jsonc
           if [ -n "$INSTALLATION_KEY" ]; then
-            printf '%s' "$INSTALLATION_KEY" | npx wrangler secret put INSTALLATION_KEY --config apps/web/wrangler.jsonc
+            printf '%s' "$INSTALLATION_KEY" | npx wrangler secret put INSTALLATION_KEY --config apps/web/wrangler.deploy.jsonc
           fi
       - name: Deploy Worker
-        run: npx wrangler deploy --config apps/web/wrangler.jsonc
+        run: npx wrangler deploy --config apps/web/wrangler.deploy.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

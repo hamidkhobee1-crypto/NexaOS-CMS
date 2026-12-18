@@ -46,7 +46,7 @@ export async function createSiteExport(db: SiteExportDatabase, siteId: string, g
     exclusions: [
       "Authentication sessions and login-attempt records are excluded.",
       "User password hashes and global installation identity are excluded.",
-      "Media object bytes in R2 are not included; media metadata and object keys are included.",
+      "Media object bytes are not included in the metadata-only export; media metadata and object keys are included.",
       "Global audit_events are excluded because the current schema does not associate them directly with a site.",
     ],
   };

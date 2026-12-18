@@ -105,6 +105,16 @@ export async function action({ request, context }: { request: Request; context: 
         args: [crypto.randomUUID(), siteId, now, now],
       },
       {
+        sql: `INSERT INTO installed_extensions (id, site_id, extension_id, version, package_type, source, status, digest, manifest_json, installed_at, updated_at)
+              VALUES (?, ?, 'nexa.tools', '1.2.0', 'first-party', 'official', 'active', 'builtin-1.2.0', '{}', ?, ?)`,
+        args: [crypto.randomUUID(), siteId, now, now],
+      },
+      {
+        sql: `INSERT INTO installed_extensions (id, site_id, extension_id, version, package_type, source, status, digest, manifest_json, installed_at, updated_at)
+              VALUES (?, ?, 'nexa.media-library', '1.2.0', 'first-party', 'official', 'active', 'builtin-1.2.0', '{}', ?, ?)`,
+        args: [crypto.randomUUID(), siteId, now, now],
+      },
+      {
         sql: `INSERT INTO system_installation (id, installation_id, product_id, creator, version, completed_at)
               VALUES (1, ?, ?, ?, '1.2.6', ?)`,
         args: [installationId, PRODUCT_IDENTITY.productId, PRODUCT_IDENTITY.creator, now],

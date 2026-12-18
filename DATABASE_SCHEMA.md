@@ -46,7 +46,7 @@ The database client explicitly enables and verifies SQLite foreign-key enforceme
 
 - `media_assets`: image object metadata, ownership, visibility and SHA-256.
 - `media_files`: PDF/TXT/CSV object metadata and access visibility.
-- R2 bytes are stored outside Turso; object keys include site ID and asset ID.
+- Media bytes are stored in Turso table `media_object_bytes` (BLOB, migration 0006); object keys include site ID and asset ID.
 
 ### Commerce
 

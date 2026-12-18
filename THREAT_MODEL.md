@@ -13,11 +13,10 @@
 ## Trust boundaries
 
 1. Browser to Worker: all request data is untrusted.
-2. Worker to Turso: authenticated server-to-server connection.
-3. Worker to R2: not enabled in the current foundation.
-4. GitHub Actions to Cloudflare: deployment-only secret boundary.
-5. Migration runner to Turso: privileged schema-change boundary.
-6. Extension package to core: untrusted until validated; arbitrary executable extensions are blocked.
+2. Worker to Turso: authenticated libSQL connection carrying metadata and media bytes.
+3. GitHub Actions to Cloudflare: deployment-only secret boundary.
+4. Migration runner to Turso: privileged schema-change boundary.
+5. Extension package to core: untrusted until validated; arbitrary executable extensions are blocked.
 
 ## Adversaries
 
@@ -45,5 +44,5 @@
 
 - Customer account owners control their own deployed Worker and can replace its code, including product attribution.
 - PBKDF2 cost must be benchmarked against the selected Cloudflare plan's CPU limits.
-- The current release does not implement full MFA, R2 media isolation, extension ZIP installation, or independent penetration testing.
+- The current release does not implement full MFA, per-tenant storage isolation beyond site-scoped keys, extension ZIP installation, or independent penetration testing.
 - Third-party dependency vulnerabilities may emerge after release; dependency review and updates are required.

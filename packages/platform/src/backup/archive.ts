@@ -170,7 +170,7 @@ export async function createSiteBackupArchive(
 
   const manifest = {
     ...exportData,
-    exclusions: exportData.exclusions.filter((item) => !item.includes("Media object bytes in R2")),
+    exclusions: exportData.exclusions.filter((item) => !item.includes("Media object bytes are not included")),
     mediaBackup: { objectCount: records.length, totalBytes, checksum: "SHA-256 verified before packaging" },
   };
   const manifestBytes = encoder.encode(JSON.stringify(manifest, null, 2));

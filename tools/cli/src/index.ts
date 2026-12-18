@@ -11,7 +11,7 @@ const args = process.argv.slice(2);
 const command = args[0] ?? "help";
 
 function printHelp(): void {
-  process.stdout.write(`NexaOS CLI 1.2.6\n\nCommands:\n  init                 Create a local .env file with generated secrets\n  doctor               Check local prerequisites and configuration\n  generate-install-key Generate a new one-time installation key\n  deploy               Migrate database, provision R2, set Worker secrets and deploy\n  lock-installer       Remove the one-time installation secret after setup\n  help                 Show this help\n`);
+  process.stdout.write(`NexaOS CLI 1.2.6\n\nCommands:\n  init                 Create a local .env file with generated secrets\n  doctor               Check local prerequisites and configuration\n  generate-install-key Generate a new one-time installation key\n  deploy               Migrate database, set Worker secrets and deploy\n  lock-installer       Remove the one-time installation secret after setup\n  help                 Show this help\n`);
 }
 
 function run(program: string, commandArgs: string[], input?: string): void {
@@ -110,16 +110,6 @@ async function generateInstallKey(): Promise<void> {
   process.stdout.write("A new installation key was saved in the local .env file. Keep it private; it is required once in the browser installer.\n");
 }
 
-function ensureR2Bucket(): void {
-  const executable = process.platform === "win32" ? "npx.cmd" : "npx";
-  const list = spawnSync(executable, ["wrangler", "r2", "bucket", "list"], {
-    cwd: root, env: process.env, encoding: "utf8", shell: process.platform === "win32",
-  });
-  if (list.error) throw list.error;
-  if (list.status !== 0) throw new Error("Could not list R2 buckets. Verify the Cloudflare API token has R2 bucket read and write permissions.");
-  if (!String(list.stdout).includes("nexaos-media")) run("npx", ["wrangler", "r2", "bucket", "create", "nexaos-media"]);
-}
-
 async function deploy(): Promise<void> {
   await loadEnvFile();
   const databaseUrl = required("TURSO_DATABASE_URL");
@@ -146,7 +136,6 @@ async function deploy(): Promise<void> {
   if (status.status !== 0) throw new Error("Could not verify the installation state. Refusing to deploy.");
   const installed = status.stdout.includes("installed=true");
   run("npm", ["run", "db:migrate"]);
-  ensureR2Bucket();
   const secrets: Record<string, string> = {
     DB_URL: databaseUrl,
     DB_AUTH_TOKEN: required("TURSO_RUNTIME_AUTH_TOKEN"),
@@ -163,16 +152,16 @@ async function deploy(): Promise<void> {
     secrets.INSTALLATION_KEY = installationKey;
   }
   for (const [name, value] of Object.entries(secrets)) {
-    run("npx", ["wrangler", "secret", "put", name, "--config", "apps/web/wrangler.jsonc"], `${value}\n`);
+    run("npx", ["wrangler", "secret", "put", name, "--config", "apps/web/wrangler.deploy.jsonc"], `${value}\n`);
   }
-  run("npx", ["wrangler", "deploy", "--config", "apps/web/wrangler.jsonc"]);
+  run("npx", ["wrangler", "deploy", "--config", "apps/web/wrangler.deploy.jsonc"]);
 }
 
 async function lockInstaller(): Promise<void> {
   await loadEnvFile();
   required("CLOUDFLARE_API_TOKEN");
   required("CLOUDFLARE_ACCOUNT_ID");
-  run("npx", ["wrangler", "secret", "delete", "INSTALLATION_KEY", "--config", "apps/web/wrangler.jsonc"]);
+  run("npx", ["wrangler", "secret", "delete", "INSTALLATION_KEY", "--config", "apps/web/wrangler.deploy.jsonc"]);
   let content = await readFile(envPath, "utf8");
   content = content.replace(/^INSTALLATION_KEY=.*(?:\r?\n|$)/m, "");
   await writeFile(envPath, content, { mode: 0o600 });

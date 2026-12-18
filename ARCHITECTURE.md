@@ -2,7 +2,7 @@
 
 ## Deployment topology
 
-One customer deployment consists of one GitHub deployment repository, one Cloudflare Worker, one Turso database, one R2 bucket, independent secrets and customer-owned domains. There is no shared customer database and no mandatory runtime dependency on a central NexaOS service.
+One customer deployment consists of one GitHub deployment repository, one Cloudflare Worker, one Turso database (metadata and media bytes), independent secrets and customer-owned domains. There is no shared customer database and no mandatory runtime dependency on a central NexaOS service.
 
 The current 1.2.0 product manages one primary website per deployment. Site-scoped data is modeled with `site_id`, but multi-site administration and site switching are not implemented.
 
@@ -33,7 +33,7 @@ Public routes resolve the site from a verified hostname. Protected routes use th
 - TypeScript strict mode.
 - One Worker entry point with route handlers.
 - Turso serverless compatibility client.
-- R2 bound as `MEDIA_BUCKET`.
+- Media bytes stored in Turso table `media_object_bytes` (BLOB).
 - Queue bindings are not required for current end-user flows.
 - Runtime code does not depend on Node filesystem APIs.
 
@@ -62,7 +62,7 @@ The current builder is a server-rendered block editor with add/edit/reorder/remo
 
 ## Media
 
-R2 object keys include the site ID and asset UUID. Database metadata records owner, MIME type, size, SHA-256, visibility and status. Private objects require an authorized session. Media bytes are never served directly from an untrusted external URL. SVG and executable content are rejected.
+Media object keys include the site ID and asset UUID, and the bytes live in the Turso table `media_object_bytes` keyed by the same object key. Database metadata records owner, MIME type, size, SHA-256, visibility and status. Private objects require an authorized session. Media bytes are never served directly from an untrusted external URL. SVG and executable content are rejected.
 
 ## Commerce
 

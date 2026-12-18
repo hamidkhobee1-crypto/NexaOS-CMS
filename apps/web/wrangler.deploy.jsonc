@@ -1,0 +1,23 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "nexaos-customer-site",
+  // Deploy-only config used by `wrangler deploy` (GitHub Actions / CLI) after
+  // `react-router build` has run. Main points at the pre-bundled worker entry
+  // (it already contains the virtual server build, so no build alias is needed)
+  // because the plain esbuild bundler used by wrangler cannot resolve the
+  // `virtual:react-router/server-build` import that workers/app.ts contains.
+  "main": "../../build/server/index.js",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "../../build/client",
+    "binding": "ASSETS"
+  },
+  "observability": { "enabled": true },
+  // Media bytes (images + documents) are stored in Turso `media_object_bytes`
+  // (BLOB) — deliberately no R2 bucket or binding on this account.
+  "vars": {
+    "APP_ENV": "production",
+    "PRODUCT_ID": "nexaos"
+  }
+}

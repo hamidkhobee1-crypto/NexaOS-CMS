@@ -5,7 +5,12 @@ import { readFile } from "node:fs/promises";
 test("runtime receives only runtime database credentials", async () => {
   const env = await readFile("apps/web/wrangler.jsonc", "utf8");
   assert.doesNotMatch(env, /MIGRATION_AUTH_TOKEN|CLOUDFLARE_API_TOKEN/);
+  // `react-router build` (vite plugin) bundles workers/app.ts as the entry.
   assert.match(env, /"main"\s*:\s*"\.\.\/\.\.\/workers\/app\.ts"/);
+  const deployConfig = await readFile("apps/web/wrangler.deploy.jsonc", "utf8");
+  assert.match(deployConfig, /"main"\s*:\s*"\.\.\/\.\.\/build\/server\/index\.js"/);
+  const workflow = await readFile(".github/workflows/deploy.yml", "utf8");
+  assert.ok(workflow.includes("wrangler.deploy.jsonc"), "deploy steps must use the pre-bundled entry config");
 });
 
 test("extensions are not configured for arbitrary code execution", async () => {

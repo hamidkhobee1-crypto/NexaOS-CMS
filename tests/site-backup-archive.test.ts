@@ -29,7 +29,7 @@ function exportFixture(overrides: Partial<ExportFixture> = {}): ExportFixture {
       media_assets: [{ id: "11111111-1111-4111-8111-111111111111", object_key: "site-1/11111111-1111-4111-8111-111111111111/photo.png", filename: "photo.png", mime_type: "image/png", byte_size: fileBytes.length, sha256: "" }],
       media_files: [],
     },
-    exclusions: ["Media object bytes in R2 are not included; media metadata and object keys are included."],
+    exclusions: ["Media object bytes are not included in the metadata-only export; media metadata and object keys are included."],
     ...overrides,
   };
 }
@@ -47,7 +47,7 @@ function bucketFor(bytes: Uint8Array, actualSize = bytes.length) {
   };
 }
 
-test("backup ZIP contains manifest and verified R2 media bytes", async () => {
+test("backup ZIP contains manifest and verified media bytes", async () => {
   const fixture = exportFixture();
   (fixture.tables.media_assets[0] as { sha256: string }).sha256 = await digest(fileBytes);
   const storage = bucketFor(fileBytes);
@@ -58,11 +58,11 @@ test("backup ZIP contains manifest and verified R2 media bytes", async () => {
   const archiveText = new TextDecoder().decode(result.bytes);
   assert.ok(archiveText.includes("media/images/11111111-1111-4111-8111-111111111111/photo.png"));
   assert.ok(archiveText.includes('"objectCount": 1'));
-  assert.ok(!archiveText.includes("Media object bytes in R2 are not included"));
+  assert.ok(!archiveText.includes("Media object bytes are not included"));
   assert.deepEqual(storage.requested, ["site-1/11111111-1111-4111-8111-111111111111/photo.png"]);
 });
 
-test("backup rejects media objects outside the active site's R2 namespace", async () => {
+test("backup rejects media objects outside the active site's storage namespace", async () => {
   const fixture = exportFixture();
   (fixture.tables.media_assets[0] as { object_key: string }).object_key = "other-site/private.bin";
   (fixture.tables.media_assets[0] as { sha256: string }).sha256 = await digest(fileBytes);
@@ -71,7 +71,7 @@ test("backup rejects media objects outside the active site's R2 namespace", asyn
   assert.equal(storage.requested.length, 0);
 });
 
-test("backup rejects missing or size-mismatched R2 objects", async () => {
+test("backup rejects missing or size-mismatched media objects", async () => {
   const fixture = exportFixture();
   (fixture.tables.media_assets[0] as { sha256: string }).sha256 = await digest(fileBytes);
   const storage = bucketFor(fileBytes, fileBytes.length + 1);
@@ -108,7 +108,7 @@ test("backup rejects duplicate media identifiers across metadata tables", async 
   assert.equal(storage.requested.length, 0);
 });
 
-test("backup rejects unsupported export formats before reading R2", async () => {
+test("backup rejects unsupported export formats before reading media bytes", async () => {
   const fixture = exportFixture({ formatVersion: 99 });
   const storage = bucketFor(fileBytes);
   await assert.rejects(() => createSiteBackupArchive(fixture, storage.bucket, "site-1"), /Unsupported site export format/);

@@ -92,6 +92,29 @@ connection.execute(
     ("file-1", "site-1", "site-1/files/file-1/doc.pdf", "doc.pdf", "application/pdf", 10, "b" * 64, "private", "active", "user-1", 1, 1),
 )
 
+# Media bytes are stored directly in Turso (media_object_bytes, migration 0006).
+connection.execute(
+    "INSERT INTO media_object_bytes(object_key,data,byte_size,updated_at) VALUES(?,?,?,?)",
+    ("site-1/media-1/a.png", sqlite3.Binary(b"png-bytes"), 9, 1),
+)
+assert connection.execute(
+    "SELECT byte_size, length(data) FROM media_object_bytes WHERE object_key='site-1/media-1/a.png'"
+).fetchone() == (9, 9)
+for invalid_row in [
+    ("empty-bytes", sqlite3.Binary(b""), 0),
+    ("byte-size-zero", sqlite3.Binary(b"x"), 0),
+    ("byte-size-over-limit", sqlite3.Binary(b"x"), 12 * 1024 * 1024 + 1),
+]:
+    try:
+        connection.execute(
+            "INSERT INTO media_object_bytes(object_key,data,byte_size,updated_at) VALUES(?,?,?,?)",
+            (*invalid_row, 1),
+        )
+    except sqlite3.IntegrityError:
+        pass
+    else:
+        raise AssertionError(f"Invalid media object row must be rejected: {invalid_row[0]}")
+
 # The tools module stores per-site toggles and anonymous daily usage counters.
 connection.execute(
     "INSERT INTO installed_extensions(id,site_id,extension_id,version,package_type,source,status,digest,manifest_json,installed_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -141,4 +164,4 @@ except sqlite3.IntegrityError as error:
 else:
     raise AssertionError("System product identity must be immutable in the database.")
 
-print("SQLite migrations and integrity scenarios passed: 5 migrations, foreign keys, stock trigger, payment/order transitions, media, tool module counters, and immutable product identity.")
+print("SQLite migrations and integrity scenarios passed: 6 migrations, foreign keys, stock trigger, payment/order transitions, media bytes in Turso, media, tool module counters, and immutable product identity.")

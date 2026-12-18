@@ -2,12 +2,13 @@ import { createDatabase, queryOne } from "../../../../packages/database/src/clie
 import { getRuntimeEnv } from "../../../../packages/core/src/env";
 import { resolveSiteByHost } from "../../../../packages/core/src/site-resolution";
 import { readSession } from "../../../../packages/security/src/session";
+import { getMediaObject, mediaObjectBody } from "../../../../packages/platform/src/media/object-store";
 
 interface MediaLookup extends Record<string, unknown> { id: string; object_key: string; mime_type: string; visibility: string; sha256: string; filename: string; }
 export async function loader({ request, params, context }: { request: Request; params: { assetId?: string }; context: unknown }) {
   const env = getRuntimeEnv(context);
   const assetId = params.assetId ?? "";
-  if (!/^[0-9a-f-]{36}$/i.test(assetId) || !env.MEDIA_BUCKET) throw new Response("Not found", { status: 404 });
+  if (!/^[0-9a-f-]{36}$/i.test(assetId)) throw new Response("Not found", { status: 404 });
   const host = new URL(request.url).hostname.toLowerCase();
   const db = await createDatabase(env);
   try {
@@ -19,7 +20,7 @@ export async function loader({ request, params, context }: { request: Request; p
       const session = await readSession(request, env);
       if (!session || session.siteId !== site.id || !["owner", "administrator", "editor", "author"].includes(session.role)) throw new Response("Not found", { status: 404 });
     }
-    const object = await env.MEDIA_BUCKET.get(asset.object_key);
+    const object = await getMediaObject(db, asset.object_key);
     if (!object) throw new Response("Not found", { status: 404 });
     const headers = new Headers({
       "Content-Type": asset.mime_type,
@@ -31,6 +32,7 @@ export async function loader({ request, params, context }: { request: Request; p
       "Referrer-Policy": "no-referrer",
     });
     if (request.headers.get("If-None-Match") === headers.get("ETag") && asset.visibility === "public") return new Response(null, { status: 304, headers });
-    return new Response(object.body, { status: 200, headers });
+    headers.set("Content-Length", String(object.byteSize));
+    return new Response(mediaObjectBody(object), { status: 200, headers });
   } finally { db.close(); }
 }

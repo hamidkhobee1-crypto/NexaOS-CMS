@@ -9,7 +9,7 @@
 
 ## فارسی
 
-NexaOS یک سیستم مدیریت محتوای ماژولار است که هر نصب آن به‌صورت مستقل اجرا می‌شود: مخزن GitHub، سرویس Cloudflare Worker، پایگاه داده Turso، فضای ذخیره‌سازی R2، متغیرهای محرمانه و دامنه مخصوص همان نصب. نسخه فعلی در هر نصب یک وب‌سایت اصلی را مدیریت می‌کند؛ مدیریت چندسایته در این نسخه ارائه نشده است.
+NexaOS یک سیستم مدیریت محتوای ماژولار است که هر نصب آن به‌صورت مستقل اجرا می‌شود: مخزن GitHub، سرویس Cloudflare Worker، پایگاه داده Turso، متغیرهای محرمانه و دامنه مخصوص همان نصب. نسخه فعلی در هر نصب یک وب‌سایت اصلی را مدیریت می‌کند؛ مدیریت چندسایته در این نسخه ارائه نشده است.
 
 ### امکانات پیاده‌سازی‌شده
 
@@ -18,11 +18,11 @@ NexaOS یک سیستم مدیریت محتوای ماژولار است که هر
 - **صفحه‌ساز:** ۱۳ نوع بلوک اعتبارسنجی‌شده، افزودن، ویرایش، مرتب‌سازی، حذف، ذخیره و پیش‌نمایش احراز هویت‌شده. ویرایشگر فعلی فرم‌محور است و بوم کشیدن‌و‌رهاکردن نیست.
 - **قالب‌ها:** سه قالب داخلی با نصب و فعال‌سازی برای هر سایت.
 - **بازار افزونه‌ها:** فهرست ماژول‌های رسمی و افزونه‌های ZIP با ساختار Declarative و امضای معتبر. بسته‌های شخص ثالث فقط Schemaهای بلوک JSON دارند و کد اجرایی دلخواهِ بارگذاری‌شده اجرا نمی‌شود.
-- **رسانه:** ذخیره‌سازی در R2 برای تصاویر Raster پشتیبانی‌شده و فایل‌های PDF/TXT/CSV، مالکیت مجزای هر سایت، اعتبارسنجی محتوا، فراداده SHA-256 و تحویل محافظت‌شده.
+- **رسانه:** ذخیره‌سازی بایت‌های تصاویر و فایل‌های PDF/TXT/CSV در پایگاه داده Turso (جدول `media_object_bytes`)، مالکیت مجزای هر سایت، اعتبارسنجی محتوا، فراداده SHA-256 و تحویل محافظت‌شده.
 - **فروشگاه:** کاتالوگ محصول، موجودی، سبد خرید امضاشده، تسویه چندمحصولی، snapshot سفارش و پرداخت دستی/پرداخت در محل. درگاه آنلاین، بازپرداخت خودکار، محاسبه مالیات و حمل‌ونقل در این نسخه وجود ندارد.
 - **ممیزی:** تاریخچه فقط‌خواندنی و مخصوص مدیر، همراه فیلتر، صفحه‌بندی و جزئیات بازشونده JSON.
-- **پشتیبان‌گیری:** خروجی ZIP مخصوص مدیر شامل Manifest و بایت‌های رسانه تأییدشده R2. محدودیت‌ها: حداکثر ۵۰۰ رسانه، ۱۲ مگابایت برای هر فایل، ۳۲ مگابایت مجموع رسانه‌ها، ۱۶ مگابایت Manifest و ۴۸ مگابایت کل آرشیو.
-- **اعتبارسنجی بازیابی:** بررسی ساختار ZIP، CRC، شناسه سایت، نسخه Manifest، مسیرهای امن رسانه، اندازه‌ها و SHA-256. این مرحله فقط پیش‌نمایش غیرتغییردهنده است و داده‌ای را به Turso یا R2 بازنمی‌گرداند.
+- **پشتیبان‌گیری:** خروجی ZIP مخصوص مدیر شامل Manifest و بایت‌های رسانه تأییدشده از Turso. محدودیت‌ها: حداکثر ۵۰۰ رسانه، ۱۲ مگابایت برای هر فایل، ۳۲ مگابایت مجموع رسانه‌ها، ۱۶ مگابایت Manifest و ۴۸ مگابایت کل آرشیو.
+- **اعتبارسنجی بازیابی:** بررسی ساختار ZIP، CRC، شناسه سایت، نسخه Manifest، مسیرهای امن رسانه، اندازه‌ها و SHA-256. این مرحله فقط پیش‌نمایش غیرتغییردهنده است و داده‌ای را به Turso بازنمی‌گرداند.
 
 ### معماری
 
@@ -31,14 +31,14 @@ NexaOS یک سیستم مدیریت محتوای ماژولار است که هر
 - **ماژول‌های کاربردی:** محتوا، صفحه‌ساز، رسانه، SEO و فروشگاه.
 - **Runtime:** رندر سمت سرور React Router 8.5.4 روی Cloudflare Workers؛ نسخه پایه Node.js برابر 22.22.0 یا بالاتر.
 - **پایگاه داده:** Turso از طریق کلاینت سازگار با محیط Serverless.
-- **ذخیره‌سازی فایل:** Cloudflare R2.
+- **ذخیره‌سازی فایل:** پایگاه داده Turso (ستون BLOB در جدول `media_object_bytes`).
 - **استقرار:** GitHub Actions و Wrangler.
 
 ### پیش‌نیازها
 
 - Node.js نسخه 22.22.0 یا بالاتر.
 - Python 3 برای شبیه‌سازی مهاجرت‌های SQLite.
-- حساب Cloudflare با Worker و R2.
+- حساب Cloudflare با Worker.
 - پایگاه داده Turso با اعتبارنامه جداگانه برای مهاجرت و اجرای برنامه.
 - GitHub Actions Secrets برای استقرار.
 
@@ -75,7 +75,7 @@ npm run cli -- deploy
 
 اجرای GitHub Actions روی شاخه اصلی با شناسه `48665564035` موفق شده است: بررسی و تولید TypeScript، تعداد ۶۴ آزمون Node.js، بررسی ایستای امنیت، چهار سناریوی مهاجرت و یکپارچگی SQLite و Build تولیدی React Router/Vite.
 
-این آزمون‌ها کامپایل منبع و شبیه‌سازی محلی مهاجرت‌ها را بررسی می‌کنند. اتصال زنده Turso، بارگذاری و دریافت واقعی R2، استقرار Worker و دامنه سفارشی، آزمون End-to-End مرورگر، دسترس‌پذیری، بار و آزمون نفوذ مستقل هنوز تأیید نشده‌اند.
+این آزمون‌ها کامپایل منبع و شبیه‌سازی محلی مهاجرت‌ها را بررسی می‌کنند. اتصال زنده Turso، بارگذاری و دریافت واقعی رسانه‌ها، استقرار Worker و دامنه سفارشی، آزمون End-to-End مرورگر، دسترس‌پذیری، بار و آزمون نفوذ مستقل هنوز تأیید نشده‌اند.
 
 ### محدودیت‌های مهم نسخه
 
@@ -92,7 +92,7 @@ npm run cli -- deploy
 **Created by Dr.Hamid**  
 An independent, modular website operating system designed for customer-owned deployments.
 
-NexaOS runs as an independent installation for each customer: one GitHub deployment repository, Cloudflare Worker, Turso database, R2 bucket, secrets and domain. This release manages one primary website per installation; multi-site administration is not included.
+NexaOS runs as an independent installation for each customer: one GitHub deployment repository, Cloudflare Worker, Turso database, secrets and domain. This release manages one primary website per installation; multi-site administration is not included.
 
 ### Implemented modules
 
@@ -101,11 +101,11 @@ NexaOS runs as an independent installation for each customer: one GitHub deploym
 - **Page Builder:** 13 validated block types with add, edit, reorder, remove, save and authenticated preview. The editor is form-based, not a drag-and-drop canvas.
 - **Themes:** three bundled themes with per-site installation and activation.
 - **Marketplace:** first-party module catalog and signed Declarative ZIP extensions. Third-party packages contain JSON block schemas only; arbitrary uploaded executable code is never run.
-- **Media:** R2 storage for supported raster images and PDF/TXT/CSV files, with site-scoped ownership, content validation, SHA-256 metadata and protected delivery.
+- **Media:** Turso BLOB storage for raster images and PDF/TXT/CSV files, with site-scoped ownership, content validation, SHA-256 metadata and protected delivery.
 - **Commerce:** product catalog, stock tracking, signed cart, multi-product checkout, order snapshots and manual/COD payment handling. Online gateways, automated refunds, tax and shipping calculations are not included.
 - **Audit:** administrator-only read-only event history with filters, pagination and expandable JSON details.
-- **Backup:** administrator-only site export ZIP containing a manifest and verified R2 media bytes. Limits: 500 media objects, 12 MiB per object, 32 MiB total media, 16 MiB manifest and 48 MiB archive.
-- **Restore validation:** uploaded ZIP files are checked for supported ZIP structure, CRC, site identity, manifest version, safe media paths, media sizes and SHA-256. This is a non-mutating preview only; it does not restore Turso or R2.
+- **Backup:** administrator-only site export ZIP containing a manifest and verified media bytes read from Turso. Limits: 500 media objects, 12 MiB per object, 32 MiB total media, 16 MiB manifest and 48 MiB archive.
+- **Restore validation:** uploaded ZIP files are checked for supported ZIP structure, CRC, site identity, manifest version, safe media paths, media sizes and SHA-256. This is a non-mutating preview only; it does not restore Turso.
 
 ### Architecture
 
@@ -114,14 +114,14 @@ NexaOS runs as an independent installation for each customer: one GitHub deploym
 - **Application modules:** content, page builder, media, SEO and commerce.
 - **Runtime:** React Router 8.5.4 SSR on Cloudflare Workers, with Node.js 22.22.0+.
 - **Database:** Turso through the serverless compatibility client.
-- **Object storage:** Cloudflare R2.
+- **Object storage:** Turso database (`media_object_bytes` BLOB table) — no R2 bucket required.
 - **Delivery:** GitHub Actions and Wrangler.
 
 ### Requirements
 
 - Node.js 22.22.0 or newer.
 - Python 3 for SQLite migration simulation.
-- Cloudflare account with a Worker and R2 bucket.
+- Cloudflare account with a Worker.
 - Turso database with separate migration/runtime credentials.
 - GitHub repository secrets for deployment.
 
@@ -158,7 +158,7 @@ Use `.env.example` and `.dev.vars.example` as configuration references. Keep all
 
 GitHub Actions on the merged main branch completed successfully (run `48665564035`): TypeScript type generation/check, 64 Node tests, static security checks, four SQLite migration/integrity scenarios and React Router/Vite production build all passed.
 
-These checks verify source compilation and local migration simulations. Live Turso connectivity, R2 upload/download, deployed Worker and custom-domain routing, browser end-to-end, accessibility/load testing and an independent penetration test remain unverified.
+These checks verify source compilation and local migration simulations. Live Turso connectivity, real media upload/download, deployed Worker and custom-domain routing, browser end-to-end, accessibility/load testing and an independent penetration test remain unverified.
 
 ### Important boundaries
 
